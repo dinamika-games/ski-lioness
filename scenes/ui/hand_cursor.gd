@@ -1,9 +1,9 @@
 class_name HandCursor
 extends Control
 
-## The cursors of the screens, moved by the players' raised hands (the wrists
-## which the pose sees, see VisionService.GetHands), or by the mouse when no
-## hand is raised. Every raised hand has its own cursor (a small ski
+## The cursors of the screens, moved by the players' hands (as the hand
+## detector finds them, see VisionService.GetHands), or by the mouse when no
+## hand is found. Every hand has its own cursor (a small ski
 ## glove), so that a child sees at once which is hers, and two players can
 ## point together. The [DwellButton]s ask where the cursors are with [method
 ## points]: a hand clicks by holding its cursor still over a button.
@@ -22,9 +22,6 @@ const _REACH := Rect2(0.15, 0.1, 0.7, 0.6)
 ## The bottom of the screen lies this far below the shoulders.
 const _BELOW_SHOULDERS := 0.04
 
-## A hand lower than this below the bottom of the reach rests and does not count.
-const _BELOW_REACH := 0.08
-
 ## How fast the reach follows the shoulders.
 const _REACH_FOLLOW := 2.0
 
@@ -35,14 +32,17 @@ const STICKY_MARGIN := 40.0
 ## the middle of the button.
 const STICKY_SHARE := 0.35
 
-## The time constant of the cursor gliding.
-const _GLIDE_SECONDS := 0.08
+## The time constant of the cursor gliding between the detections (the hand
+## detector finds the hands about 15 times a second, the screen shows 60).
+const _GLIDE_SECONDS := 0.06
 
 ## How bright the mirror of the players is behind the screen.
 const MIRROR_ALPHA := 0.55
 
-## A hand is followed this long after the pose lost it, in seconds.
-const _GRACE_SECONDS := 0.3
+## A hand is followed this long after the detector lost it, in seconds: in a
+## dim room, the detector misses a hand now and then, and the glove
+## should stay meanwhile.
+const _GRACE_SECONDS := 0.8
 
 ## A hand moving further than this in one frame, normalized, is another hand.
 const _SAME_HAND := 0.25
@@ -69,6 +69,10 @@ var _hands: Array[Hand] = []
 ## and smoothed in the time of the game, as the cards count it (see
 ## DwellButton), also when the game runs faster (e.g., in the tests).
 var _clock := 0.0
+
+## The time of the last detection of the hands which we followed, on the
+## clock of the vision service: each detection is filtered once.
+var _detected_at := -1.0
 
 ## Whether the cursor showed on the last frame.
 var _shown := false
@@ -103,8 +107,9 @@ func _process(delta: float) -> void:
     var screen := get_viewport_rect().size
     cursors.clear()
     for hand in _hands:
-        var target := (hand.smoothed - reach.position) / reach.size * screen
-        target = target.clamp(Vector2.ZERO, screen)
+        if not hand.sure():
+            continue
+        var target := hand.smoothed.clamp(Vector2.ZERO, screen)
         hand.cursor = target if hand.fresh else _glide(hand, target, delta)
         hand.fresh = false
         cursors.append(hand.cursor)
@@ -166,20 +171,28 @@ func _follow_shoulders() -> void:
     reach.size.y = lerpf(reach.size.y, bottom - _REACH.position.y, step)
 
 
-## Follow the raised hands: each found hand continues the nearest hand
+## Follow the hands: each found hand continues the nearest hand
 ## followed before, if close; the others start new cursors.
 func _follow_hands() -> void:
     if _service == null or not bool(_service.call("IsRunning")):
         _hands.clear()
         return
     _follow_shoulders()
-    var lowest := reach.end.y + _BELOW_REACH
     var now := _clock
     var found: Array[Vector2] = []
     var hands: PackedVector2Array = _service.call("GetHands")
+    var detected_at := float(_service.call("GetHandsTime"))
+    var fresh_detection := detected_at != _detected_at
+    _detected_at = detected_at
+    if not fresh_detection:
+        _forget_lost(now)
+        return
+    var screen := get_viewport_rect().size
+    # NOTE (mristin):
+    # Every hand the detector finds moves a cursor, wherever it is; a hand
+    # below the reach moves the cursor along the bottom of the screen.
     for hand in hands:
-        if hand.y <= lowest:
-            found.append(hand)
+        found.append(hand)
     var pairs: Array[NearPair] = []
     for h in _hands.size():
         for f in found.size():
@@ -189,12 +202,25 @@ func _follow_hands() -> void:
     var taken_found := {}
     for pair in NearPair.nearest_first(pairs):
         taken_found[pair.other] = true
-        _hands[pair.one].see(found[pair.other], now)
+        _hands[pair.one].see(
+            found[pair.other], _on_screen(found[pair.other], screen), now, detected_at
+        )
     for f in found.size():
         if not taken_found.has(f):
             var born := Hand.new()
-            born.see(found[f], now)
+            born.see(found[f], _on_screen(found[f], screen), now, detected_at)
             _hands.append(born)
+    _forget_lost(now)
+
+
+## Where a hand at the normalized [param point] of the mirrored picture
+## points on the screen, in pixels.
+func _on_screen(point: Vector2, screen: Vector2) -> Vector2:
+    return (point - reach.position) / reach.size * screen
+
+
+## Forget the hands which the detector has not found for a while.
+func _forget_lost(now: float) -> void:
     var kept: Array[Hand] = []
     for hand in _hands:
         if now - hand.seen_at <= _GRACE_SECONDS:
@@ -246,12 +272,14 @@ func _draw() -> void:
         draw_arc(point, 30.0, 0.0, TAU, 32, Color("5a1a1a"), 3.0)
 
 
-## A raised hand which we follow, and its cursor.
+## A hand which we follow, and its cursor.
 class Hand:
     extends RefCounted
-    ## Where the pose saw it last, normalized.
+    ## A hand counts after this many detections.
+    const SURE_AFTER := 2
+    ## Where the detector saw it last, normalized.
     var raw := Vector2.ZERO
-    ## Where it is, smoothed, normalized.
+    ## Where it points, smoothed, in the pixels of the screen.
     var smoothed := Vector2.ZERO
     var seen_at := 0.0
     ## Where its cursor is, in the pixels of the screen.
@@ -259,42 +287,58 @@ class Hand:
     ## Whether the cursor just appeared (it jumps to the hand, not glides).
     var fresh := true
     var stuck: DwellButton = null
-    var _x := OneEuro.new()
-    var _y := OneEuro.new()
+    ## How many detections found it: a glimpse in one detection gets no glove.
+    var seen := 0
+    var _filter := OneEuro.new()
 
-    func see(point: Vector2, now: float) -> void:
+    ## The detector found the hand at [param point] (normalized), pointing at
+    ## [param on_screen] (pixels), at the time [param now].
+    ## [param detected_at] is the time of the camera frame, by which the
+    ## filter measures the speed.
+    func see(point: Vector2, on_screen: Vector2, now: float, detected_at: float) -> void:
         raw = point
         seen_at = now
-        smoothed = Vector2(_x.filter(point.x, now), _y.filter(point.y, now))
+        seen += 1
+        smoothed = _filter.filter(on_screen, detected_at)
+
+    ## Whether the hand was seen often enough to be a hand, not a glimpse.
+    func sure() -> bool:
+        return seen >= SURE_AFTER
 
 
-## Smooth a noisy signal with little lag: the faster it moves, the less we
-## smooth (Casiez, Roussel and Vogel, "1€ Filter", CHI 2012).
+## Smooth a point on the screen with little lag (Casiez, Roussel and Vogel,
+## "1€ Filter", CHI 2012): a hand held still keeps its cursor still, a hand
+## moving fast moves it at once. The speed of the point (both axes together)
+## sets the cutoff, in pixels per second; tune [member min_cutoff] for less
+## jitter at rest and [member beta] for less lag in motion.
 class OneEuro:
     extends RefCounted
-    var min_cutoff := 1.2
-    var beta := 4.0
+    ## The cutoff at rest, in Hz: lower is calmer.
+    var min_cutoff := 0.6
+    ## How much the cutoff grows with the speed, in Hz per pixel per second.
+    var beta := 0.004
+    ## The cutoff of the speed, in Hz.
     var derivative_cutoff := 1.0
-    var _value := 0.0
-    var _derivative := 0.0
+    var _value := Vector2.ZERO
+    var _velocity := Vector2.ZERO
     var _last := -1.0
 
-    func filter(value: float, time: float) -> float:
+    func filter(point: Vector2, time: float) -> Vector2:
         if _last < 0.0:
-            _value = value
+            _value = point
             _last = time
-            return value
+            return point
         var dt := time - _last
         if dt <= 0.000001:
             return _value
         _last = time
-        var derivative := (value - _value) / dt
-        _derivative += _alpha(derivative_cutoff, dt) * (derivative - _derivative)
-        var cutoff := min_cutoff + beta * absf(_derivative)
-        _value += _alpha(cutoff, dt) * (value - _value)
+        var velocity := (point - _value) / dt
+        _velocity += _alpha(derivative_cutoff, dt) * (velocity - _velocity)
+        var cutoff := min_cutoff + beta * _velocity.length()
+        _value += _alpha(cutoff, dt) * (point - _value)
         return _value
 
-    func _alpha(cutoff: float, dt: float) -> float:
+    static func _alpha(cutoff: float, dt: float) -> float:
         var tau := 1.0 / (TAU * cutoff)
         return 1.0 / (1.0 + tau / dt)
 

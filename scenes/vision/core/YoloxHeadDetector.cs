@@ -124,6 +124,7 @@ namespace SkiLioness.Vision
             int width = frame.Width;
             int height = frame.Height;
             float scale = Scale(width, height, inputWidth, inputHeight);
+            float gain = Gain(frame);
             float inverse = 1f / scale;
             float contentWidth = width * scale;
             float contentHeight = height * scale;
@@ -177,12 +178,43 @@ namespace SkiLioness.Vision
                         // NOTE (mristin):
                         // The model was trained on images loaded with OpenCV, so it
                         // expects the BGR order: R goes to the last plane.
-                        target[(2 - c) * plane + index] = p0 + (p1 - p0) * fy;
+                        target[(2 - c) * plane + index] = MathF.Min(255f, (p0 + (p1 - p0) * fy) * gain);
                     }
                 }
             }
 
             return scale;
+        }
+
+        /// <summary>The mean brightness a dark picture is lifted to, in [0, 255].</summary>
+        public const float WantedBrightness = 100f;
+
+        /// <summary>A dark picture is brightened at most this many times.</summary>
+        public const float MaxGain = 4f;
+
+        /// <summary>
+        /// The gain which lifts a dark picture to <see cref="WantedBrightness"/>,
+        /// at most <see cref="MaxGain"/>; 1 for a picture bright enough.
+        /// </summary>
+        /// <remarks>
+        /// In a room lit only in the evening, the camera at its fixed frame rate
+        /// gives pictures with a mean brightness of about 30, and the model sees
+        /// a raised hand only every other frame; brightened, it sees it again.
+        /// </remarks>
+        public static float Gain(Frame frame)
+        {
+            byte[] rgb = frame.Rgb;
+            int pixels = frame.Width * frame.Height;
+            long sum = 0;
+            int count = 0;
+            for (int i = 0; i < pixels; i += 17)
+            {
+                sum += rgb[3 * i] + rgb[3 * i + 1] + rgb[3 * i + 2];
+                count++;
+            }
+
+            float mean = count == 0 ? WantedBrightness : sum / (3f * count);
+            return Math.Clamp(WantedBrightness / MathF.Max(mean, 1f), 1f, MaxGain);
         }
 
         /// <summary>
@@ -285,6 +317,9 @@ namespace SkiLioness.Vision
 
         private readonly InferenceSession _session;
         private readonly RunOptions _runOptions = new();
+
+        /// <summary>Whether the session ran once (see <see cref="OnnxFirstRun"/>).</summary>
+        private bool _warm;
         private readonly string[] _inputNames;
         private readonly string[] _outputNames;
         private readonly float[] _input;
@@ -372,7 +407,8 @@ namespace SkiLioness.Vision
         {
             float scale = Yolox.Preprocess(frame, InputWidth, InputHeight, _input);
 
-            using var outputs = _session.Run(_runOptions, _inputNames, new[] { _inputValue }, _outputNames);
+            using var outputs = OnnxFirstRun.Run(
+                _session, _runOptions, _inputNames, new[] { _inputValue }, _outputNames, ref _warm);
 
             _candidates.Clear();
             Yolox.Decode(

@@ -48,8 +48,10 @@ const REGION_NAMES := {
 
 var _land: Array[PackedVector2Array] = []
 
-## The land as drawn: the rings projected, three times side by side.
-var _shown_land: Array[PackedVector2Array] = []
+## The land, its coasts and the grid of the map, triangulated once into a
+## mesh, three times side by side: the map draws in one call, and leaves the
+## time to the hand detector.
+var _map_mesh: ArrayMesh = null
 var _region := ""
 var _cards: Array[DwellButton] = []
 var _flight_to: Mountain = null
@@ -77,8 +79,11 @@ func _read_map() -> void:
         _land.append(points)
 
 
-## Project the land once, three times side by side, so that it wraps.
+## Project the land once, three times side by side, so that it wraps, and
+## put it into the mesh of the map.
 func _project_land() -> void:
+    var land := PackedVector2Array()
+    var lines := PackedVector2Array()
     for ring in _land:
         var points := PackedVector2Array()
         var first := _project(ring[0].x, ring[0].y)
@@ -89,13 +94,43 @@ func _project_land() -> void:
             if absf(at.x - first.x) > size.x * 0.5:
                 at.x += size.x if at.x < first.x else -size.x
             points.append(at)
-        if Geometry2D.triangulate_polygon(points).is_empty():
+        var triangles := Geometry2D.triangulate_polygon(points)
+        if triangles.is_empty():
             continue
         for copy: float in [-1.0, 0.0, 1.0]:
-            var moved := PackedVector2Array()
-            for point in points:
-                moved.append(point + Vector2(copy * size.x, 0))
-            _shown_land.append(moved)
+            var shift := Vector2(copy * size.x, 0)
+            for index in triangles:
+                land.append(points[index] + shift)
+            for k in points.size():
+                lines.append(points[k] + shift)
+                lines.append(points[(k + 1) % points.size()] + shift)
+    # The grid of an old map.
+    var grid := PackedVector2Array()
+    for latitude in range(-60, 80, 30):
+        var y := _project(0.0, latitude).y
+        grid.append(Vector2(0, y))
+        grid.append(Vector2(size.x, y))
+    for longitude in range(-180, 180, 30):
+        var x := _project(longitude, 0.0).x
+        grid.append(Vector2(x, 150))
+        grid.append(Vector2(x, size.y - 180))
+    _map_mesh = ArrayMesh.new()
+    _add_surface(Mesh.PRIMITIVE_TRIANGLES, land, LAND)
+    _add_surface(Mesh.PRIMITIVE_LINES, lines, COAST)
+    _add_surface(Mesh.PRIMITIVE_LINES, grid, Color(COAST, 0.25))
+
+
+func _add_surface(primitive: Mesh.PrimitiveType, points: PackedVector2Array, color: Color) -> void:
+    if points.is_empty():
+        return
+    var colors := PackedColorArray()
+    colors.resize(points.size())
+    colors.fill(color)
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = points
+    arrays[Mesh.ARRAY_COLOR] = colors
+    _map_mesh.add_surface_from_arrays(primitive, arrays)
 
 
 func _free() -> bool:
@@ -132,6 +167,7 @@ func _show_regions() -> void:
         button.position = at.clamp(Vector2(10, 160), size - button.size - Vector2(10, 220))
         add_child(button)
         _cards.append(button)
+    _spread(_cards)
     # TRANSLATORS: a card back to the start screen
     var back := card(tr("Start"), _on_start, Vector2(200, 120))
     back.key = KEY_ESCAPE
@@ -145,6 +181,36 @@ func _show_regions() -> void:
         home.position = Vector2(size.x - 280, size.y - 180)
         add_child(home)
         _cards.append(home)
+
+
+## Push the cards apart until none covers another (the regions of Europe lie
+## close together), keeping them on the map.
+func _spread(buttons: Array[DwellButton]) -> void:
+    var gap := 24.0
+    for _round in 60:
+        var moved := false
+        for a in buttons.size():
+            for b in range(a + 1, buttons.size()):
+                var one := buttons[a].get_rect().grow(gap * 0.5)
+                var other := buttons[b].get_rect().grow(gap * 0.5)
+                if not one.intersects(other):
+                    continue
+                moved = true
+                var overlap := one.intersection(other).size
+                var away := other.get_center() - one.get_center()
+                var push := Vector2.ZERO
+                if overlap.x < overlap.y:
+                    push.x = (overlap.x * 0.5 + 1.0) * (1.0 if away.x >= 0.0 else -1.0)
+                else:
+                    push.y = (overlap.y * 0.5 + 1.0) * (1.0 if away.y >= 0.0 else -1.0)
+                buttons[a].position -= push
+                buttons[b].position += push
+        for button in buttons:
+            button.position = button.position.clamp(
+                Vector2(10, 160), size - button.size - Vector2(10, 220)
+            )
+        if not moved:
+            return
 
 
 func _can_free_ride(mountain: Mountain) -> bool:
@@ -266,18 +332,8 @@ func _project(longitude: float, latitude: float) -> Vector2:
 
 
 func draw_screen() -> void:
-    for ring in _shown_land:
-        draw_colored_polygon(ring, LAND)
-        var closed := ring.duplicate()
-        closed.append(ring[0])
-        draw_polyline(closed, COAST, 1.5)
-    # The grid of an old map.
-    for latitude in range(-60, 80, 30):
-        var y := _project(0.0, latitude).y
-        draw_line(Vector2(0, y), Vector2(size.x, y), Color(COAST, 0.25), 1.0)
-    for longitude in range(-180, 180, 30):
-        var x := _project(longitude, 0.0).x
-        draw_line(Vector2(x, 150), Vector2(x, size.y - 180), Color(COAST, 0.25), 1.0)
+    if _map_mesh != null:
+        draw_mesh(_map_mesh, null)
     # The places of the tour.
     for mountain in Mountain.all():
         var at := _project(mountain.longitude, mountain.latitude)

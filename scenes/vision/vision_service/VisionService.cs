@@ -434,12 +434,12 @@ public partial class VisionService : Node
     /// <summary>
     /// The hands which the hand detector found lately (of all the players), as
     /// their centers in the mirrored picture, normalized; empty if none were
-    /// found in the last 0.3 s, or the detector does not run.
+    /// found in the last 0.5 s, or the detector does not run.
     /// </summary>
     public Vector2[] GetHands()
     {
         var snapshot = Volatile.Read(ref _latestHands);
-        if (snapshot == null || !_handTracking || Now - snapshot.Timestamp > 0.3)
+        if (snapshot == null || !_handTracking || Now - snapshot.Timestamp > 0.5)
         {
             return Array.Empty<Vector2>();
         }
@@ -452,6 +452,17 @@ public partial class VisionService : Node
         }
 
         return hands;
+    }
+
+    /// <summary>
+    /// The time of the camera frame in which the hands of <see cref="GetHands"/>
+    /// were found, in seconds on the clock of the service; -1 if none. A new
+    /// time means a new detection, which the cursors filter.
+    /// </summary>
+    public double GetHandsTime()
+    {
+        var snapshot = Volatile.Read(ref _latestHands);
+        return snapshot == null ? -1.0 : snapshot.Timestamp;
     }
 
     /// <summary>Which model found the latest pose of the player: "Rtmo", "RtmPose" or "None".</summary>

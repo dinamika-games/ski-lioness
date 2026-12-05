@@ -6,7 +6,8 @@ extends RefCounted
 ## technical design).
 ##
 ## A run is a row of stretches (open snow, forest edge, forest, narrow
-## passage, gate line, jump line, bumps, a field of hearts), each with its
+## passage, a line of things of the story, jump line, bumps, a field of
+## hearts), each with its
 ## curve, its slope and its density. A free path winds down the whole run; no
 ## solid thing stands on it, so there is always a way through.
 
@@ -20,20 +21,22 @@ const TEMPLATES := {
         ["open", 120],
         ["hearts", 100],
         ["items", 180],
-        ["open", 100],
+        ["jumps", 160],
         ["edge", 120],
         ["items", 150],
-        ["open", 80],
+        ["jumps", 140],
+        ["open", 60],
     ],
     Track.SLALOM:
     [
         ["edge", 100],
         ["forest", 150],
         ["forest_items", 200],
-        ["open", 80],
+        ["jumps", 160],
         ["narrow", 120],
         ["forest_items", 200],
-        ["edge", 100],
+        ["jumps", 140],
+        ["edge", 60],
     ],
     Track.JUMPS:
     [
@@ -47,7 +50,7 @@ const TEMPLATES := {
     [
         ["open", 200],
         ["forest", 120],
-        ["open", 200],
+        ["jumps", 200],
         ["edge", 100],
         ["open", 200],
         ["narrow", 100],
@@ -67,7 +70,7 @@ const TEMPLATES := {
     ],
     Track.FREE:
     [
-        ["open", 150],
+        ["jumps", 150],
         ["hearts", 150],
         ["jumps", 200],
         ["open", 150],
@@ -78,7 +81,7 @@ const TEMPLATES := {
     ],
     Track.HOME:
     [
-        ["open", 120],
+        ["jumps", 120],
         ["hearts", 120],
         ["items", 160],
         ["edge", 120],

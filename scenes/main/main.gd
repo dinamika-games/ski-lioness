@@ -1,10 +1,10 @@
 extends Screen
 
 ## The start screen (DESIGN.md, section 12): the world tour or the free ride,
-## one or two skiers, the quiet mode, and quit.
+## one or two skiers, and quit. The quiet mode (DESIGN.md, 6.4) is not on
+## this screen: the game is always with jumps, unless started with --quiet.
 
 var _players_button: DwellButton = null
-var _quiet_button: DwellButton = null
 
 
 func build() -> void:
@@ -15,10 +15,9 @@ func build() -> void:
     var free := card(tr("Free ride"), _on_free_ride)
     free.band = Color("3aa04a")
     _players_button = card("", _on_players)
-    _quiet_button = card("", _on_quiet)
     # TRANSLATORS: the start screen: quit the game
     var quit := card(tr("Quit"), _on_quit, Vector2(220, 250))
-    add_row([tour, free, _players_button, _quiet_button, quit] as Array[DwellButton], 640.0)
+    add_row([tour, free, _players_button, quit] as Array[DwellButton], 640.0)
     _update_cards()
 
 
@@ -27,11 +26,7 @@ func _update_cards() -> void:
     _players_button.title = tr("One skier") if Game.players == 1 else tr("Two skiers")
     # TRANSLATORS: the start screen: press to change the number of skiers
     _players_button.detail = tr("(change)")
-    # TRANSLATORS: the start screen: the quiet mode, in which no jumps are needed
-    _quiet_button.title = tr("Quiet: no jumps") if Game.quiet else tr("With jumps")
-    _quiet_button.detail = tr("(change)")
     _players_button.queue_redraw()
-    _quiet_button.queue_redraw()
 
 
 func _on_tour() -> void:
@@ -46,11 +41,6 @@ func _on_free_ride() -> void:
 
 func _on_players() -> void:
     Game.set_players(2 if Game.players == 1 else 1)
-    _update_cards()
-
-
-func _on_quiet() -> void:
-    Game.quiet = not Game.quiet
     _update_cards()
 
 

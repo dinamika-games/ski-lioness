@@ -163,7 +163,7 @@ The camera panel shows the player and one command word, in big letters, only as 
 
 ### 5.6 The screens: hand cursor and dwell
 
-All the screens (the language, the start, the world map, the mountain, the lift, the pause, the stars) are run with the hands, as in our other games (guideline 8, 9): every raised hand moves its own cursor (a small ski glove), found by YOLOX Body-Head-Hand, never by the wrists; the buttons are sticky; holding a cursor on a button for 2 s fills a ring around it and presses it.
+All the screens (the language, the start, the world map, the mountain, the lift, the pause, the stars) are run with the hands, as in our other games (guideline 8, 9): every hand the detector finds moves its own cursor (a small ski glove), wherever it is (no hand counts as resting), found by YOLOX Body-Head-Hand, never by the wrists; a dark camera picture is brightened for the detector (at most 4 times), and a glove stays 0.8 s after its hand was lost; the buttons are sticky; holding a cursor on a button for 2 s fills a ring around it and presses it.
 At most four to six big buttons per screen, with pictures.
 The players see themselves dimly, mirrored, behind the screens.
 
@@ -220,7 +220,7 @@ Leonie is seen from behind, in the lower third of the screen, a little smaller t
 * **Without a jump**: over a kicker the skier rolls up and lands with a small automatic hop; at a log she stumbles over it and slows down (no tumble).
 * **On the flat**, a jump is a little hop, with a puff of snow: fun, and it shows the player that jumps are seen.
 * **Not too many**: at most one marked jump every 5 s (tune), few on the green runs.
-* **Quiet mode** (in the settings): no jumps are needed, the logs become kickers and every kicker hops by itself; for players who should not jump, and for flats with neighbours below.
+* **Quiet mode** (not on the start screen: the game is always with jumps; for now only the start option `--quiet`, later perhaps in the settings): no jumps are needed, the logs become kickers and every kicker hops by itself; for players who should not jump, and for flats with neighbours below.
 
 ### 6.5 The story of every mountain, and the things to pick up
 
@@ -308,10 +308,12 @@ The tour is done when the passport holds a stamp from every continent (section 7
 Every mountain has five levels, one after the other; a level opens when the skier reached the bottom of the one before (with any number of stars).
 The levels get harder within a mountain, and the harder mountains are harder from the first level on.
 
+Every level has jumps: jumping is the most fun, so no level goes without kickers.
+
 | Level | Name | What it is about | Colour |
 |---|---|---|---|
-| 1 | **Warm-up** | A wide, easy run with hearts and many things of the story: learn the snow of this mountain | Green or blue |
-| 2 | **Through the forest** | The things of the story between the trees; the animals cross | Blue or red |
+| 1 | **Warm-up** | A wide, easy run with hearts, many things of the story and the first jumps: learn the snow of this mountain | Green or blue |
+| 2 | **Through the forest** | The things of the story between the trees, jumps in the clearings; the animals cross | Blue or red |
 | 3 | **Jumps** | Kickers and logs, one after the other; boosters behind the jumps | Red |
 | 4 | **The snow cloud** | A soft cloud of powder snow rolls down behind the skier (an avalanche in spirit, a pillow in fact), a little slower than a skier who tucks on the open stretches; who tucks where she can stays ahead. If it catches her, she pops out covered in white, everybody laughs, and she skis on with the cloud a little further back. | Red |
 | 5 | **The summit run** | From the very top, past the landmark, all of it together: forest, the things of the story, jumps, animals; the longest level of the mountain | Red or black |

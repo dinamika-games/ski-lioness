@@ -27,6 +27,9 @@ namespace SkiLioness.Vision
 
         private readonly InferenceSession _session;
         private readonly RunOptions _runOptions = new();
+
+        /// <summary>Whether the session ran once (see <see cref="OnnxFirstRun"/>).</summary>
+        private bool _warm;
         private readonly string[] _inputNames;
         private readonly string[] _outputNames = { "dets", "keypoints" };
         private readonly float[] _input = new float[3 * InputSize * InputSize];
@@ -174,7 +177,8 @@ namespace SkiLioness.Vision
             result.Clear();
             var box = Preprocess(frame, InputSize, _input);
 
-            using var outputs = _session.Run(_runOptions, _inputNames, new[] { _inputValue }, _outputNames);
+            using var outputs = OnnxFirstRun.Run(
+                _session, _runOptions, _inputNames, new[] { _inputValue }, _outputNames, ref _warm);
 
             ReadOnlySpan<float> dets = outputs[0].GetTensorDataAsSpan<float>();
             ReadOnlySpan<float> keypoints = outputs[1].GetTensorDataAsSpan<float>();

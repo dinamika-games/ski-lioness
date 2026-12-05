@@ -48,6 +48,9 @@ namespace SkiLioness.Vision
 
         private readonly InferenceSession _session;
         private readonly RunOptions _runOptions = new();
+
+        /// <summary>Whether the session ran once (see <see cref="OnnxFirstRun"/>).</summary>
+        private bool _warm;
         private readonly string[] _inputNames;
         private readonly string[] _outputNames = { "simcc_x", "simcc_y" };
         private readonly float[] _input = new float[3 * InputWidth * InputHeight];
@@ -115,7 +118,8 @@ namespace SkiLioness.Vision
             float h = _h;
             Preprocess(frame, cx, cy, w, h, _input);
 
-            using var outputs = _session.Run(_runOptions, _inputNames, new[] { _inputValue }, _outputNames);
+            using var outputs = OnnxFirstRun.Run(
+                _session, _runOptions, _inputNames, new[] { _inputValue }, _outputNames, ref _warm);
             var simccX = outputs[0].GetTensorDataAsSpan<float>();
             var simccY = outputs[1].GetTensorDataAsSpan<float>();
             int binsX = InputWidth * 2;
