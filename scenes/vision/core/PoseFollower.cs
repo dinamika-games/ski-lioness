@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Threading.Tasks;
 
 // NOTE (mristin):
 // The files in core/ must not depend on Godot so that we can unit-test the
@@ -50,7 +51,9 @@ namespace SkiLioness.Vision
     /// RTMPose-t follows a player on every frame, in the box of their previous
     /// pose. RTMO, which is slower, runs only while some player is not followed:
     /// at the start, and when a player was lost or left their half of the
-    /// picture.
+    /// picture. While everybody is followed, RTMO looks for a closer person
+    /// now and then in the background, so that following never waits for it
+    /// (it took 300 to 400 ms on a laptop, and the player's dot jumped).
     /// </para>
     /// <para>The instance is not thread-safe; use it from a single thread only.</para>
     /// </remarks>
@@ -66,6 +69,9 @@ namespace SkiLioness.Vision
         public float SwitchFactor = 1.3f;
 
         private double _checkedAt = double.NegativeInfinity;
+
+        /// <summary>RTMO looking for a closer person in the background, or null.</summary>
+        private Task<List<Pose>>? _recheck;
 
         private readonly RtmoPoseEstimator _finder;
         private readonly RtmPoseTracker[] _trackers;
@@ -122,25 +128,39 @@ namespace SkiLioness.Vision
             // NOTE (mristin):
             // The tracker keeps whom it follows. If it locked onto someone in
             // the background (many people in the room), we look again now and
-            // then, and switch to a clearly closer person.
-            bool recheck = !anyLost && frame.Timestamp - _checkedAt >= RecheckSeconds;
-            if (recheck)
+            // then, and switch to a clearly closer person. The look is a few
+            // frames old when it is done, so we only move the tracker there; it
+            // follows the closer person from the next frame on.
+            if (_recheck != null && _recheck.IsCompleted)
             {
-                _checkedAt = frame.Timestamp;
-                _finder.Estimate(frame, _found);
+                var found = _recheck.IsCompletedSuccessfully ? _recheck.Result : new List<Pose>();
+                _recheck = null;
                 for (int i = 0; i < count; i++)
                 {
-                    var closer = Closer(players[i]!, frame.Width, i, count);
-                    if (closer != null && _trackers[i].Seed(closer))
+                    var closer = players[i] != null ? Closer(found, players[i]!, frame.Width, i, count) : null;
+                    if (closer != null)
                     {
-                        players[i] = closer;
-                        sources[i] = PoseSource.Rtmo;
+                        _trackers[i].Seed(closer);
                     }
                 }
             }
 
+            if (!anyLost && _recheck == null && frame.Timestamp - _checkedAt >= RecheckSeconds)
+            {
+                _checkedAt = frame.Timestamp;
+                _recheck = Task.Run(() =>
+                {
+                    var found = new List<Pose>();
+                    _finder.Estimate(frame, found);
+                    return found;
+                });
+            }
+
             if (anyLost)
             {
+                // NOTE (mristin):
+                // RTMO is not thread-safe: let the look in the background end.
+                WaitForRecheck();
                 _checkedAt = frame.Timestamp;
                 _finder.Estimate(frame, _found);
                 for (int i = 0; i < count; i++)
@@ -174,9 +194,9 @@ namespace SkiLioness.Vision
         /// Return the person found by RTMO who is clearly closer than the
         /// tracked one, and not the same person; null if there is none.
         /// </summary>
-        private Pose? Closer(Pose tracked, int frameWidth, int player, int playerCount)
+        private Pose? Closer(List<Pose> found, Pose tracked, int frameWidth, int player, int playerCount)
         {
-            var best = PlayerSelection.Pick(_found, KeypointThreshold, frameWidth, player, playerCount);
+            var best = PlayerSelection.Pick(found, KeypointThreshold, frameWidth, player, playerCount);
             if (best == null)
             {
                 return null;
@@ -210,8 +230,29 @@ namespace SkiLioness.Vision
             return PlayerSplit.PlayerOf(x, frameWidth, playerCount) == player;
         }
 
+        private void WaitForRecheck()
+        {
+            if (_recheck == null)
+            {
+                return;
+            }
+
+            try
+            {
+                _recheck.Wait();
+            }
+            catch (AggregateException)
+            {
+                // NOTE (mristin):
+                // A failed look in the background is only a missed look.
+            }
+
+            _recheck = null;
+        }
+
         public void Dispose()
         {
+            WaitForRecheck();
             foreach (var tracker in _trackers)
             {
                 tracker?.Dispose();

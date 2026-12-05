@@ -27,6 +27,7 @@ static func finish_drills(drill_scores: Array[float], well: float) -> void:
     for skier in drill_scores.size():
         Game.tour.train(skier, Game.drills[skier], drill_scores[skier] >= well, Game.mountain_id)
     stage = Stage.RESULT
+    Game.save()
     Game.goto(Game.TRAINING)
 
 

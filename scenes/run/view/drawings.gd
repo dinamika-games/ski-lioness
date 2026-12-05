@@ -615,6 +615,47 @@ static func animal(
     )
 
 
+## An animal of the mountain which skis along (see [Buddy]): on two little
+## skis, with a red scarf, [param air] metres above the snow, leaning into the
+## turns, waving its scarf when it leaves; a bird flies along.
+static func buddy(
+    canvas: CanvasItem,
+    base: Vector2,
+    s: float,
+    id: String,
+    lean: float,
+    air: float,
+    waving: bool,
+    facing: float
+) -> void:
+    if AnimalLooks.flies(id):
+        animal(canvas, base + Vector2(0, -(air - 3.2)) * s, s, id, facing, true)
+        return
+    shadow(canvas, base, s, AnimalLooks.length(id) * 1.1)
+    var length := AnimalLooks.length(id)
+    var height := AnimalLooks.height(id)
+    var lifted := base + Vector2(lean * 0.15, -air) * s
+    # The skis, along its body, with their tips curled up.
+    for k in 2:
+        var y := (0.02 - 0.1 * k) * s
+        var tail := lifted + Vector2(-0.75 * length * facing, 0) * s + Vector2(0, y)
+        var tip := lifted + Vector2(0.75 * length * facing, 0) * s + Vector2(0, y)
+        canvas.draw_line(tail, tip, c(Color("d83a3a")), maxf(1.5, 0.08 * s))
+        canvas.draw_line(
+            tip, tip + Vector2(0.12 * facing, -0.12) * s, c(Color("d83a3a")), maxf(1.5, 0.08 * s)
+        )
+    animal(canvas, lifted, s, id, facing, false)
+    # The scarf at the neck, fluttering behind.
+    var neck := lifted + Vector2(facing * length * 0.42, -height * 0.85) * s
+    var flutter := sin(clock * (14.0 if waving else 8.0)) * 0.08
+    canvas.draw_line(
+        neck,
+        neck + Vector2(-facing * (0.5 if waving else 0.35), -0.05 + flutter) * s,
+        c(Color("f2c14e")),
+        maxf(1.5, 0.1 * s)
+    )
+
+
 ## The finish: a banner across the run between two poles.
 static func finish(canvas: CanvasItem, base: Vector2, s: float, half_width: float) -> void:
     for side: float in [-1.0, 1.0]:

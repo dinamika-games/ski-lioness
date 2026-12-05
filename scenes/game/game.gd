@@ -3,8 +3,8 @@ extends RefCounted
 
 ## The state of the game across the screens: the tour, the mode, the skiers,
 ## what is being skied, and the result of the last run, in static variables,
-## so they outlive the scenes. No save while prototyping (DESIGN.md, section
-## 11).
+## so they outlive the scenes. The tour is saved when the game quits and at
+## the bottom of every level, and read at the start (DESIGN.md, section 11).
 
 enum Mode { TOUR, FREE_RIDE }
 
@@ -19,6 +19,10 @@ const BOTTOM := "res://scenes/bottom/bottom.tscn"
 const LIFT := "res://scenes/lift/lift.tscn"
 const TRAINING := "res://scenes/training/training.tscn"
 const FEAST := "res://scenes/feast/feast.tscn"
+
+## Where the tour is saved; --fresh starts a new tour and saves nothing.
+const SAVE_FILE := "user://save.dat"
+const SAVE_VERSION := 1
 
 static var tour := Tour.new()
 static var mode := Mode.TOUR
@@ -50,6 +54,8 @@ static var practiced := false
 static var last_runs: Array[SkiRun] = []
 static var last_best := false
 
+static var fresh := false
+
 static var _started := false
 
 
@@ -62,8 +68,44 @@ static func start() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg == "--quiet":
             quiet = true
+        elif arg == "--fresh":
+            fresh = true
         elif arg.begins_with("--players="):
             players = clampi(int(arg.trim_prefix("--players=")), 1, 2)
+    load_saved()
+
+
+## Read the saved tour, if there is one.
+static func load_saved() -> void:
+    if fresh or not FileAccess.file_exists(SAVE_FILE):
+        return
+    var file := FileAccess.open(SAVE_FILE, FileAccess.READ)
+    if file == null:
+        return
+    var data: Variant = file.get_var()
+    if not data is Dictionary or data.get("version") != SAVE_VERSION:
+        push_warning("The save %s is not readable; a new tour starts." % SAVE_FILE)
+        return
+    if data.get("tour") is Dictionary:
+        tour = Tour.from_data(data["tour"])
+        mountain_id = tour.at
+
+
+## Save the tour.
+static func save() -> void:
+    if fresh:
+        return
+    var file := FileAccess.open(SAVE_FILE, FileAccess.WRITE)
+    if file == null:
+        push_warning("Could not save to %s: %s" % [SAVE_FILE, FileAccess.get_open_error()])
+        return
+    file.store_var({"version": SAVE_VERSION, "tour": tour.to_data()})
+
+
+## Save and quit.
+static func quit() -> void:
+    save()
+    _tree().quit()
 
 
 static func mountain() -> Mountain:
@@ -163,4 +205,5 @@ static func finish_run(runs: Array[SkiRun]) -> void:
         tour.at = mountain_id
     elif skiing == Skiing.HOME:
         tour.home_done = true
+    save()
     goto(BOTTOM)

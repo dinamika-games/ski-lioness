@@ -123,6 +123,10 @@ public partial class VisionService : Node
     public VisionSnapshot? Latest => Volatile.Read(ref _latest);
 
     private CameraFeed? _feed;
+    private int _formatIndex = _anyFormat;
+
+    /// <summary>When the camera sent its latest frame, or when it was started.</summary>
+    private double _frameAt = double.NaN;
 
     /// <summary>The camera extension on Windows (see <see cref="StartCameraExtension"/>), or null.</summary>
     private GodotObject? _cameraExtension;
@@ -326,7 +330,9 @@ public partial class VisionService : Node
         }
 
         GD.Print(
-            $"Stance: t={Number(snapshot.Timestamp, "0.00")} p={i} src={source} status={meter.Status}"
+            $"Stance: t={Number(snapshot.Timestamp, "0.000")} p={i} src={source} status={meter.Status}"
+            + $" ms={Number(snapshot.InferenceMs, "0")} x={Number(meter.PointX, "0.0")}"
+            + $" neutral={Number(meter.NeutralX, "0.0")} feet={(meter.FromKnees ? 1 : 0)}"
             + $" unit={Number(signals.Unit, "0")} knees={Number(signals.KneeSpread, "0.00")}"
             + $" offset={Signed(meter.Offset, 2)} drop={Signed(meter.Drop, 2)}"
             + $" steer={Signed(meter.Steer, 2)} thigh={Number(signals.ThighLong, "0.00")}"
@@ -867,6 +873,8 @@ public partial class VisionService : Node
             : $"{feed.GetName()}, format #{formatIndex}: {GetFormats(feed)[formatIndex]}";
         GD.Print($"Starting the camera {description}");
         _feed = feed;
+        _formatIndex = formatIndex;
+        _frameAt = Now;
         if (formatIndex != _anyFormat)
         {
             SetFormat(_feed, formatIndex);
@@ -922,6 +930,8 @@ public partial class VisionService : Node
         {
             return;
         }
+
+        _frameAt = Now;
 
         if (!_fullFrameRateKept)
         {
@@ -1041,14 +1051,29 @@ public partial class VisionService : Node
     /// </summary>
     private void RetryActivation(double now)
     {
-        if (_feed == null || _feed.FeedIsActive || double.IsNaN(_nextActivationAttempt)
+        // NOTE (mristin):
+        // The camera may be off (the permission came late), or on without
+        // frames: another program held it when we started ("Cannot set
+        // format, error: 16", busy), and the feed never streamed.
+        bool silent = !double.IsNaN(_frameAt) && now - _frameAt > _activationRetryPeriod;
+        if (_feed == null || (_feed.FeedIsActive && !silent) || double.IsNaN(_nextActivationAttempt)
             || now < _nextActivationAttempt)
         {
             return;
         }
 
         _nextActivationAttempt = now + _activationRetryPeriod;
-        GD.Print("The camera did not start; trying again (maybe the camera permission was just granted).");
+        GD.Print("The camera sends no pictures; trying again (maybe another program held it, or the permission came late).");
+        if (_feed.FeedIsActive)
+        {
+            _feed.FeedIsActive = false;
+        }
+
+        if (_formatIndex != _anyFormat)
+        {
+            SetFormat(_feed, _formatIndex);
+        }
+
         _feed.FeedIsActive = true;
         if (CameraTexture != null)
         {

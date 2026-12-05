@@ -168,3 +168,75 @@ func train(skier: int, ability: String, well: bool, mountain_id: String) -> void
 func find(mountain_id: String) -> void:
     if not mountain_id in found:
         found.append(mountain_id)
+
+
+## The tour as plain data, to save (DESIGN.md, section 11).
+func to_data() -> Dictionary:
+    var skills: Array = []
+    for skier in abilities:
+        skills.append({"speed": skier.speed, "turns": skier.turns, "jumps": skier.jumps})
+    return {
+        "at": at,
+        "stars": stars,
+        "stamps": stamps,
+        "abilities": skills,
+        "medals": medals,
+        "found": found,
+        "best_times": best_times,
+        "ghosts": ghosts,
+        "home_done": home_done,
+        "items": items,
+    }
+
+
+## The tour from the plain [param data] of [method to_data]; what is missing
+## or of the wrong type stays as it starts.
+static func from_data(data: Dictionary) -> Tour:
+    var tour := Tour.new()
+    if data.get("at") is String and Mountain.by_id(data["at"]) != null:
+        tour.at = data["at"]
+    if data.get("best_times") is Dictionary:
+        tour.best_times = data["best_times"]
+    if data.get("ghosts") is Dictionary:
+        tour.ghosts = data["ghosts"]
+    tour.stars = _fives(data.get("stars"))
+    tour.items = _fives(data.get("items"))
+    tour.stamps = _strings(data.get("stamps"))
+    tour.medals = _strings(data.get("medals"))
+    tour.found = _strings(data.get("found"))
+    if data.get("abilities") is Array:
+        var skills: Array = data["abilities"]
+        for skier in mini(skills.size(), tour.abilities.size()):
+            if skills[skier] is Dictionary:
+                for kind: String in Abilities.KINDS:
+                    var step := int(skills[skier].get(kind, 1))
+                    tour.abilities[skier].set(kind, clampi(step, 1, Abilities.MAX_STEP))
+    tour.home_done = data.get("home_done") == true
+    return tour
+
+
+static func _fives(value: Variant) -> Dictionary:
+    var by_mountain := {}
+    if value is Dictionary:
+        var given: Dictionary = value
+        for id: Variant in given:
+            by_mountain[str(id)] = _five(given[id])
+    return by_mountain
+
+
+static func _strings(value: Variant) -> Array[String]:
+    var kept: Array[String] = []
+    if value is Array:
+        var given: Array = value
+        for one: Variant in given:
+            kept.append(str(one))
+    return kept
+
+
+static func _five(value: Variant) -> Array[int]:
+    var five: Array[int] = [0, 0, 0, 0, 0]
+    if value is Array:
+        var given: Array = value
+        for k in mini(given.size(), five.size()):
+            five[k] = maxi(0, int(given[k]))
+    return five

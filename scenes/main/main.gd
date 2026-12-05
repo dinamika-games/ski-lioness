@@ -45,12 +45,12 @@ func _on_players() -> void:
 
 
 func _on_quit() -> void:
-    get_tree().quit()
+    Game.quit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("ui_cancel"):
-        get_tree().quit()
+        Game.quit()
 
 
 func draw_screen() -> void:

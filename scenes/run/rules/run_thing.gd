@@ -21,7 +21,7 @@ enum Kind {
 }
 
 ## The states of a crossing animal.
-enum AnimalState { WAITING, LOOKING, WALKING, FROZEN, GONE }
+enum AnimalState { WAITING, LOOKING, WALKING, FROZEN, LEAPING, GONE }
 
 ## The boosters (DESIGN.md, section 6.6).
 const BOOSTERS: Array[String] = ["wax", "edges", "springs", "mitten", "magnet"]

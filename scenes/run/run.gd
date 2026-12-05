@@ -13,6 +13,10 @@ const PRACTICE := ["lunge_left", "lunge_right", "tuck", "jump"]
 
 ## The pause comes when nobody is seen for this long, or the hands are up.
 const ABSENT_PAUSE_SECONDS := 2.0
+
+## After a pause because nobody was seen, the run goes on by itself when a
+## player was seen again for this long (DESIGN.md, 5.5).
+const BACK_SECONDS := 0.5
 const HANDS_UP_SECONDS := 1.0
 
 ## After the finish, the bottom screen comes after this long.
@@ -35,6 +39,8 @@ var _phase_before_pause := Phase.SKIING
 var _countdown := 0.0
 var _done_for := 0.0
 var _absent_for := 0.0
+var _paused_absent := false
+var _back_for := 0.0
 var _hands_up_for := 0.0
 var _practice_step := 0
 var _pause_buttons: Array[DwellButton] = []
@@ -97,9 +103,12 @@ func _ready() -> void:
 
 
 func _start_gate() -> void:
-    _set_hands(true)
     var practice := Game.skiing == Game.Skiing.LEVEL and not Game.practiced and _panel.running()
     _phase = Phase.PRACTICE if practice else Phase.START
+    # NOTE (mristin):
+    # The hand detector runs only while there are buttons: it costs the pose
+    # its speed.
+    _set_hands(practice)
     _practice_step = 0
     if _skip_button == null:
         # TRANSLATORS: a button at the start gate which skips the practice of the moves
@@ -114,6 +123,7 @@ func _on_skip() -> void:
     Game.practiced = true
     _skip_button.visible = false
     _phase = Phase.START
+    _set_hands(false)
 
 
 func _set_hands(on: bool) -> void:
@@ -155,7 +165,7 @@ func _process(delta: float) -> void:
         Phase.DONE:
             _process_done(delta)
         Phase.PAUSED:
-            pass
+            _process_paused(delta)
     _hud.queue_redraw()
 
 
@@ -207,6 +217,7 @@ func _process_practice() -> void:
             Game.practiced = true
             _skip_button.visible = false
             _phase = Phase.START
+            _set_hands(false)
 
 
 ## At the start gate, the skier copies the player's stance at once (DESIGN.md,
@@ -263,9 +274,11 @@ func _process_skiing(delta: float) -> void:
     _absent_for = 0.0 if anyone_seen else _absent_for + delta
     _hands_up_for = _hands_up_for + delta if hands_up else 0.0
     if _absent_for >= ABSENT_PAUSE_SECONDS or _hands_up_for >= HANDS_UP_SECONDS:
+        var absent := _absent_for >= ABSENT_PAUSE_SECONDS
         _absent_for = 0.0
         _hands_up_for = 0.0
         _pause()
+        _paused_absent = absent
         return
     if all_finished:
         _phase = Phase.DONE
@@ -333,6 +346,17 @@ func _on_event(skier: int, event: String) -> void:
         SkiRun.CLOUD_CAUGHT:
             # TRANSLATORS: the snow cloud caught the skier; she pops out covered in white
             _say(skier, tr("Poof! Snow everywhere!"))
+        SkiRun.BUDDY:
+            # TRANSLATORS: an animal comes to ski along, e.g., "The ibex skis with you!"
+            _say(
+                skier,
+                tr("The {animal} skis with you!").format(
+                    {"animal": tr(_runs[skier].buddy_joined.replace("_", " "))}
+                )
+            )
+        SkiRun.ANIMAL_BUMPED:
+            # TRANSLATORS: the skier bumped into an animal crossing the run; it leaps aside
+            _say(skier, tr("Sorry, little one!"))
         SkiRun.FINISHED:
             # TRANSLATORS: the skier reached the bottom of the run
             _say(skier, tr("The bottom!"))
@@ -392,9 +416,24 @@ func _process_done(delta: float) -> void:
             Game.finish_run(_runs)
 
 
+## A player who left the picture skis on when they are back: no button to
+## press (DESIGN.md, 5.5).
+func _process_paused(delta: float) -> void:
+    if not _paused_absent:
+        return
+    var seen := false
+    for controls in _controls:
+        seen = seen or controls.status != "Absent"
+    _back_for = _back_for + delta if seen else 0.0
+    if _back_for >= BACK_SECONDS:
+        _go_on()
+
+
 func _pause() -> void:
     if _phase == Phase.PAUSED:
         return
+    _paused_absent = false
+    _back_for = 0.0
     _phase_before_pause = _phase
     _phase = Phase.PAUSED
     _set_hands(true)
@@ -413,17 +452,30 @@ func _pause() -> void:
         add_child(button)
 
 
-func _resume() -> void:
+## Ski on from where the pause came, at once.
+func _go_on() -> void:
+    _clear_pause()
+    _phase = _phase_before_pause
+    _set_hands(_phase == Phase.PRACTICE)
+
+
+func _clear_pause() -> void:
+    _paused_absent = false
+    _back_for = 0.0
     for button in _pause_buttons:
         button.queue_free()
     _pause_buttons.clear()
+
+
+func _resume() -> void:
+    _clear_pause()
     if _phase_before_pause == Phase.SKIING:
         # NOTE (mristin):
         # Back at the start gate of 5.4, without the practice.
         _phase = Phase.START
     else:
         _phase = _phase_before_pause
-        _set_hands(_phase != Phase.SKIING)
+    _set_hands(_phase == Phase.PRACTICE)
 
 
 func _back() -> void:
@@ -437,7 +489,7 @@ func _back() -> void:
 
 
 func _quit() -> void:
-    get_tree().quit()
+    Game.quit()
 
 
 func _draw_hud() -> void:
@@ -486,7 +538,11 @@ func _draw_hud() -> void:
             if not _pause_buttons.is_empty():
                 _hud.draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35))
                 # TRANSLATORS: the title of the pause menu
-                _draw_banner(tr("Pause"))
+                var title := tr("Pause")
+                if _paused_absent:
+                    # TRANSLATORS: the pause after the player left the picture
+                    title = tr("Step back in to ski on!")
+                _draw_banner(title)
     if _phase == Phase.START or _phase == Phase.COUNTDOWN:
         _draw_story()
 

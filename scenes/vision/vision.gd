@@ -11,6 +11,9 @@ extends Node
 ## and with `-- --players=2` for two players side by side. With
 ## `-- --log-pose` (or `--log-pose=<times a second>`, 4 by default), the vision
 ## prints the stance of the players into the log, without recording anything.
+## With `-- --record-pose=<file.jsonl>`, it records the key points and the
+## stance of every pose into the file (only numbers, never pictures; see
+## dev/stance/analyze.py), to find out what the vision saw while playing.
 
 @onready var service: Node = $Service
 
@@ -30,3 +33,7 @@ func _ready() -> void:
             service.LogPoseRate = 4.0
         elif arg.begins_with("--log-pose="):
             service.LogPoseRate = float(arg.trim_prefix("--log-pose="))
+        elif arg.begins_with("--record-pose="):
+            var path := arg.trim_prefix("--record-pose=")
+            if service.StartRecording(path, false, "the game"):
+                print("Recording the poses into %s." % path)

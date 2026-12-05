@@ -26,9 +26,6 @@ const CURVE_BEND := 0.0035
 ## How fast the backdrop slides in a curve, in pixels per metre skied.
 const BACKDROP_SLIDE := 2.2
 
-## The camera follows the skier across the run with this time constant.
-const FOLLOW_SECONDS := 0.25
-
 const PISTE := Color("f6f9fd")
 const PISTE_STRIPE := Color("eef3fa")
 const DEEP := Color("e4ecf6")
@@ -51,6 +48,7 @@ var _spring := false
 ## Per segment ahead, as projected: the screen x of the middle of the run,
 ## the screen y, and the pixels per metre.
 var _screen_x := PackedFloat32Array()
+var _shift := PackedFloat32Array()
 var _screen_y := PackedFloat32Array()
 var _scale := PackedFloat32Array()
 var _first := 0
@@ -62,11 +60,16 @@ func _ready() -> void:
     _spring = track != null and track.kind == Track.HOME
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
     if track == null or runs.is_empty():
         return
     var run := runs[me]
-    _camera_x = lerpf(_camera_x, run.x, 1.0 - exp(-delta / FOLLOW_SECONDS))
+    # NOTE (mristin):
+    # The camera rides exactly behind the skier: the run slides under her when
+    # she steers. A camera which followed her with a delay let her drift to the
+    # side of the screen in a turn and slide back to the middle afterwards,
+    # which players took for a turn the other way (2026-12-06).
+    _camera_x = run.x
     var skied := run.z - _last_z
     _last_z = run.z
     _backdrop_shift -= track.curve_at(run.z) * skied * BACKDROP_SLIDE
@@ -93,19 +96,30 @@ func _draw() -> void:
     # Project the segments ahead.
     _first = int(floor(camera_z / Track.SEGMENT)) + 1
     _screen_x.resize(SEGMENTS_AHEAD + 1)
+    _shift.resize(SEGMENTS_AHEAD + 1)
     _screen_y.resize(SEGMENTS_AHEAD + 1)
     _scale.resize(SEGMENTS_AHEAD + 1)
+    # NOTE (mristin):
+    # The curves bend the run sideways, summed up from the camera on. We sum
+    # from the camera's exact place, not from the next segment: else the whole
+    # run (and the skier on it) jumps sideways each time the camera passes a
+    # segment, a few times a second.
     var shift := 0.0
     var bend := 0.0
+    var from_z := camera_z
     for n in SEGMENTS_AHEAD + 1:
         var z := (_first + n) * Track.SEGMENT
+        var step := z - from_z
+        var turn := track.curve_at(from_z) * CURVE_BEND
+        shift += bend * step + 0.5 * turn * step * step
+        bend += turn * step
+        from_z = z
         var depth := maxf(0.5, z - camera_z)
         var scale := focal / depth
         _scale[n] = scale
+        _shift[n] = shift
         _screen_x[n] = size.x * 0.5 + (shift - _camera_x) * scale
         _screen_y[n] = horizon + (camera_y - track.height_at(z)) * scale
-        bend += track.curve_at(z) * CURVE_BEND * Track.SEGMENT
-        shift += bend * Track.SEGMENT
 
     # What stands on the run, by segment.
     var by_segment := {}
@@ -116,6 +130,9 @@ func _draw() -> void:
         _put(by_segment, thing.z, thing)
     for k in runs.size():
         _put(by_segment, runs[k].z, runs[k])
+        var buddies := runs[k].buddies
+        if buddies != null and buddies.current != null and buddies.current.visible():
+            _put(by_segment, buddies.current.z, buddies.current)
     if not ghost.is_empty():
         var at := SkiRun.ghost_at(ghost, run.time)
         if at.x > camera_z + 1.0:
@@ -167,6 +184,9 @@ func _z_of(item: Variant) -> float:
     if item is SkiRun:
         var run: SkiRun = item
         return run.z
+    if item is Buddy:
+        var buddy: Buddy = item
+        return buddy.z
     var point: Vector2 = item
     return point.x
 
@@ -202,6 +222,27 @@ func _draw_band(n: int, near_y: float, far_y: float) -> void:
         draw_colored_polygon(edge, Drawings.c(Color("c8d8ec")))
 
 
+## Where the skier of this view is drawn across the screen, in pixels.
+func skier_screen_x() -> float:
+    var run := runs[me]
+    var n := int(floor(run.z / Track.SEGMENT)) - _first
+    var share := clampf((run.z - (_first + n) * Track.SEGMENT) / Track.SEGMENT, 0.0, 1.0)
+    var scale := size.y * FOCAL / CAMERA_BEHIND
+    return _middle_x(n, share, scale) + run.x * scale
+
+
+## The middle of the run on the screen, [param share] of the way from the
+## segment [param n] to the next, where a metre is [param scale] pixels.
+func _middle_x(n: int, share: float, scale: float) -> float:
+    # NOTE (mristin):
+    # Between two segments, we take the middle of the run in the world, and
+    # then project it at the exact depth: a straight line between two projected
+    # points bends near the camera, and the skier swayed on it.
+    var at := clampi(n, 0, SEGMENTS_AHEAD)
+    var shift := lerpf(_shift[at], _shift[mini(at + 1, SEGMENTS_AHEAD)], share)
+    return size.x * 0.5 + (shift - _camera_x) * scale
+
+
 func _draw_item(
     item: Variant, camera_z: float, horizon: float, focal: float, camera_y: float, n: int
 ) -> void:
@@ -210,8 +251,8 @@ func _draw_item(
     if depth < 1.0:
         return
     var share := clampf((z - (_first + n) * Track.SEGMENT) / Track.SEGMENT, 0.0, 1.0)
-    var middle := lerpf(_screen_x[n], _screen_x[mini(n + 1, SEGMENTS_AHEAD)], share)
     var scale := focal / depth
+    var middle := _middle_x(n, share, scale)
     var y := horizon + (camera_y - track.height_at(z)) * scale
     if item is RunThing:
         var thing: RunThing = item
@@ -225,6 +266,18 @@ func _draw_item(
         Drawings.booster_rings(self, base, scale, run.boosters, SkiRun.BOOSTER_SECONDS)
         Drawings.skier(
             self, base, scale, run.skier, run.steer, run.tuck, run.height, tumble, run.abilities
+        )
+    elif item is Buddy:
+        var buddy: Buddy = item
+        Drawings.buddy(
+            self,
+            Vector2(middle + buddy.x * scale, y),
+            scale,
+            buddy.what,
+            buddy.lean,
+            buddy.height,
+            buddy.waving,
+            -buddy.side
         )
     else:
         var point: Vector2 = item
@@ -289,7 +342,12 @@ func _draw_animal(thing: RunThing, base: Vector2, scale: float) -> void:
                 Drawings.c(Color(0.45, 0.55, 0.7, 0.6))
             )
     Drawings.animal(
-        self, base, scale, thing.what, facing, thing.animal_state == RunThing.AnimalState.WALKING
+        self,
+        base,
+        scale,
+        thing.what,
+        facing,
+        thing.animal_state in [RunThing.AnimalState.WALKING, RunThing.AnimalState.LEAPING]
     )
 
 

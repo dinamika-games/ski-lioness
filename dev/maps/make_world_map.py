@@ -88,6 +88,51 @@ def simplify_ring(points: List[Point], tolerance: float) -> List[Point]:
     return a[:-1] + b[:-1]
 
 
+def self_intersects(points: Sequence[Point]) -> bool:
+    """Check whether any two non-adjacent edges of the closed ring cross."""
+    array = np.array(points, dtype=float)
+    a = array
+    b = np.roll(array, -1, axis=0)
+    count = len(array)
+    for i in range(count):
+        p, q = a[i], b[i]
+        # NOTE (mristin):
+        # Skip the edge itself and its two neighbours, which share a corner.
+        others = np.array(
+            [j for j in range(count) if j not in (i, (i - 1) % count, (i + 1) % count)]
+        )
+        if len(others) == 0:
+            continue
+        r, t = a[others], b[others]
+
+        def side(u: np.ndarray, v: np.ndarray, w: np.ndarray) -> np.ndarray:
+            return (v[..., 0] - u[..., 0]) * (w[..., 1] - u[..., 1]) - (v[..., 1] - u[..., 1]) * (
+                w[..., 0] - u[..., 0]
+            )
+
+        d1 = side(r, t, np.broadcast_to(p, r.shape))
+        d2 = side(r, t, np.broadcast_to(q, r.shape))
+        d3 = side(np.broadcast_to(p, r.shape), np.broadcast_to(q, r.shape), r)
+        d4 = side(np.broadcast_to(p, r.shape), np.broadcast_to(q, r.shape), t)
+        if np.any((d1 * d2 < 0) & (d3 * d4 < 0)):
+            return True
+    return False
+
+
+def simplify_valid(points: List[Point], tolerance: float) -> List[Point]:
+    """Simplify the ring, less and less until it does not cross itself.
+
+    The game triangulates the land, and drops a ring which crosses itself
+    (the Americas did, and were missing from the map).
+    """
+    while tolerance > 0.01:
+        simple = simplify_ring(points, tolerance)
+        if len(simple) >= 3 and not self_intersects(simple):
+            return simple
+        tolerance *= 0.5
+    return points
+
+
 def area(points: Sequence[Point]) -> float:
     array = np.array(points)
     x, y = array[:, 0], array[:, 1]
@@ -117,7 +162,7 @@ def main() -> int:
                 continue
             if area(ring) < MIN_AREA:
                 continue
-            simple = simplify_ring(ring[:-1] if ring[0] == ring[-1] else ring, TOLERANCE)
+            simple = simplify_valid(ring[:-1] if ring[0] == ring[-1] else ring, TOLERANCE)
             if len(simple) < 3:
                 continue
             rings.append([round(v, 2) for point in simple for v in point])

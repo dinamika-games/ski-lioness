@@ -18,6 +18,7 @@ config/features=PackedStringArray("4.6", "C#", "GL Compatibility")
 [autoload]
 
 Vision="*res://scenes/vision/vision.tscn"
+QuitKeys="*res://scenes/game/quit_keys.gd"
 
 [audio]
 

@@ -33,6 +33,9 @@ const ANIMAL_SPEED := 1.6
 ## An animal freezes when a skier is this many seconds away.
 const ANIMAL_FREEZES_SECONDS := 1.5
 
+## A bumped animal leaps aside this fast, in metres a second.
+const ANIMAL_LEAP_SPEED := 7.0
+
 var kind := WARM_UP
 var mountain: Mountain = null
 
@@ -46,7 +49,7 @@ var length := 600.0
 var half_width := 11.0
 
 ## The speed down the run of a skier who stands, on a slope of 1, in m/s.
-var base_speed := 9.0
+var base_speed := 10.5
 
 ## Per segment: the curve (-1 to 1, to the right positive), the slope (a
 ## factor of the base speed), the height of the snow (in metres, for the
@@ -171,6 +174,13 @@ func step_animals(dt: float, skier_z: Array[float], skier_speed: Array[float]) -
                 continue
             nearest = minf(nearest, ahead)
             seconds = minf(seconds, ahead / maxf(skier_speed[k], 1.0))
+        if animal.animal_state == RunThing.AnimalState.LEAPING:
+            var away := signf(animal.to_x - animal.from_x)
+            animal.x += away * ANIMAL_LEAP_SPEED * dt
+            if (animal.to_x - animal.x) * away <= 0.0:
+                animal.animal_state = RunThing.AnimalState.GONE
+            animal.solid = false
+            continue
         if nearest == INF:
             if animal.animal_state == RunThing.AnimalState.WALKING:
                 animal.animal_state = RunThing.AnimalState.GONE

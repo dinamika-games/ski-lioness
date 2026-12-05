@@ -153,7 +153,7 @@ func make(mountain: Mountain, kind: String, level: int, level_seed: int) -> Trac
     var flakes := mountain.snowflakes
     if kind == Track.FREE or kind == Track.HOME:
         flakes = 1
-    _track.base_speed = [9.0, 10.5, 12.0][flakes - 1]
+    _track.base_speed = [10.5, 12.0, 13.5][flakes - 1]
     _track.half_width = [12.0, 11.0, 10.0][flakes - 1]
     if kind == Track.FREE:
         _track.half_width = 14.0
@@ -180,7 +180,7 @@ func make_drill(mountain: Mountain, kind: String, level_seed: int) -> Track:
     _track = Track.new()
     _track.kind = kind
     _track.mountain = mountain
-    _track.base_speed = 9.5
+    _track.base_speed = 11.0
     _track.half_width = 12.0
     _corridor = 4.0
     var stretch := "open"
@@ -355,8 +355,7 @@ func _place_things(kind: String, flakes: int) -> void:
             if stretch_kind == "edge":
                 x = signf(x) * _rng.randf_range(_track.half_width - 3.5, _track.half_width)
             _add_obstacle(z, x, stretch_kind == "narrow")
-        if (stretch_kind == "forest" or stretch_kind == "narrow") and kind != Track.CLOUD:
-            _place_animal(from_z, to_z)
+    _place_crossings()
     _place_decor()
     _place_boosters(kind)
     if kind == Track.WARM_UP or kind == Track.HOME:
@@ -489,7 +488,42 @@ func _place_hearts(from_z: float, to_z: float, rows: int) -> void:
             _track.add(RunThing.new(RunThing.Kind.HEART, at, _track.path_at(at) + offset))
 
 
-func _place_animal(from_z: float, to_z: float, only := "") -> void:
+## Wild animals of the mountain cross the run about every 150 m (tune), on
+## every level, never at a jump; sometimes a mother with her young.
+func _place_crossings() -> void:
+    if _track.mountain.animals.is_empty():
+        return
+    var z := _rng.randf_range(90.0, 140.0)
+    while z < _track.length - 60.0:
+        if _near_jump(z, 30.0):
+            z += 20.0
+            continue
+        var id := _track.mountain.animals[_rng.randi_range(0, _track.mountain.animals.size() - 1)]
+        var side := -1.0 if _rng.randf() < 0.5 else 1.0
+        var herd := 1
+        if not AnimalLooks.flies(id):
+            var roll := _rng.randf()
+            herd = 3 if roll < 0.12 else (2 if roll < 0.4 else 1)
+        for k in herd:
+            # NOTE (mristin):
+            # The young follow their mother a little behind, a little further
+            # down the run.
+            _place_animal(z + k * 2.5, z + k * 2.5, id, side, k * 2.0)
+        z += _rng.randf_range(120.0, 180.0)
+
+
+func _near_jump(z: float, distance: float) -> bool:
+    # NOTE (mristin):
+    # The things are not sorted yet while the level is made.
+    for thing in _track.things:
+        if absf(thing.z - z) > distance:
+            continue
+        if thing.jumpable() or thing.kind == RunThing.Kind.STREAM:
+            return true
+    return false
+
+
+func _place_animal(from_z: float, to_z: float, only := "", from_side := 0.0, behind := 0.0) -> void:
     if _track.mountain.animals.is_empty() and only.is_empty():
         return
     var id := only
@@ -497,8 +531,10 @@ func _place_animal(from_z: float, to_z: float, only := "") -> void:
         id = _track.mountain.animals[_rng.randi_range(0, _track.mountain.animals.size() - 1)]
     var animal := RunThing.new(RunThing.Kind.ANIMAL, lerpf(from_z, to_z, 0.5), 0.0)
     animal.what = id
-    var side := -1.0 if _rng.randf() < 0.5 else 1.0
-    animal.from_x = side * (_track.half_width + 3.5)
+    var side := from_side
+    if side == 0.0:
+        side = -1.0 if _rng.randf() < 0.5 else 1.0
+    animal.from_x = side * (_track.half_width + 3.5 + behind)
     animal.to_x = -animal.from_x
     animal.x = animal.from_x
     animal.radius = maxf(0.5, AnimalLooks.length(id) * 0.5)

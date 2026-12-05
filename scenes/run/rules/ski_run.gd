@@ -20,13 +20,16 @@ const HEART := "heart"
 const HIDDEN := "hidden"
 const CLOUD_CAUGHT := "cloud_caught"
 const FINISHED := "finished"
+const BUDDY := "buddy"
+const ANIMAL_BUMPED := "animal_bumped"
 
-## A tuck adds this share of the slope speed (tune).
-const TUCK_GAIN := 0.8
+## A tuck adds this share of the slope speed (tune; it was 0.8, and the tuck
+## did not feel fast enough, 2026-12-06).
+const TUCK_GAIN := 1.4
 
 ## The speed eases towards its target with these time constants, in seconds:
 ## up when tucking, down when standing up (braking is quicker).
-const SPEED_UP_SECONDS := 1.0
+const SPEED_UP_SECONDS := 0.8
 const SLOW_DOWN_SECONDS := 0.6
 
 ## The steer turns the heading up to this far from the fall line.
@@ -35,17 +38,20 @@ const MAX_HEADING := deg_to_rad(60.0)
 ## The heading follows the steer at this rate at a low speed, in radians a
 ## second; a fast skier turns wider.
 const TURN_RATE := 2.6
-const TURN_SPEED_HALF := 22.0
+const TURN_SPEED_HALF := 28.0
 
 ## In a full tuck, the turn rate is this share.
 const TUCK_TURN := 0.67
 
 ## A turn bleeds this share of the speed per radian turned (carving).
-const TURN_BLEED := 0.06
+const TURN_BLEED := 0.02
 
-## A curve of 1 pushes the skier outwards by this share of her speed; a steer
-## of 0.5 holds it (DESIGN.md, 6.2).
-const CURVE_PUSH := 0.3
+## Only this share of the heading slows the way down the run: a skier at 60
+## degrees across the slope keeps cos(30 degrees), 87 % of her speed, down the
+## run, not half of it. With the whole heading, a turn braked hard, and
+## players felt it as braking (2026-12-06). Across the run, she moves with the
+## whole heading, so the turns stay as sharp.
+const DOWNHILL_HEADING := 0.5
 
 ## Beyond the run, the snow is deep: the target speed falls to this share,
 ## and the snow pushes back towards the run at this speed (m/s).
@@ -56,7 +62,7 @@ const DEEP_SNOW_PUSH := 2.5
 const WALL := 2.5
 
 ## The top speed is this many times the base speed of the run.
-const TOP_SPEED := 2.1
+const TOP_SPEED := 2.4
 
 ## The half width of the skier's skis and boots, for the hits.
 const SKIER_RADIUS := 0.35
@@ -98,6 +104,10 @@ const EASE_STRETCH := 200.0
 ## The things of the story up in the air float this high; a skier this much
 ## lower in the air reaches them.
 const AIR_ITEM_HEIGHT := 1.6
+
+## A skier who bumps into an animal keeps this share of her speed; the
+## animal leaps aside (no crash: the animals are friends).
+const ANIMAL_BUMP_KEEP := 0.6
 const AIR_REACH := 0.9
 
 ## Pick-ups are taken this close; the magnet pulls from further.
@@ -111,7 +121,7 @@ const EDGES_TURN := 1.35
 
 ## The snow cloud rolls at this share of the speed of a skier who tucks on
 ## the open stretches; when it catches her, it falls back this far.
-const CLOUD_SHARE := 0.88
+const CLOUD_SHARE := 0.82
 const CLOUD_FALL_BACK := 60.0
 
 ## The ghost is sampled this often, in seconds.
@@ -119,6 +129,11 @@ const GHOST_STEP := 0.1
 
 var track: Track = null
 var abilities := Abilities.new()
+
+## The animals which ski along with the skier, one after the other (none in
+## the drills); [member buddy_joined] is the id of the one which just came.
+var buddies: Buddy.Buddies = null
+var buddy_joined := ""
 
 ## The skier's index (0: Leonie, 1: Leo).
 var skier := 0
@@ -190,6 +205,8 @@ func _init(run_track: Track = null, skier_abilities: Abilities = null, index := 
         speed = track.base_speed * 0.6
         if track.kind == Track.CLOUD:
             cloud_z = track.cloud_start
+        if track.mountain != null and not track.kind.begins_with("drill"):
+            buddies = Buddy.Buddies.new(track.mountain)
 
 
 func airborne() -> bool:
@@ -210,6 +227,10 @@ func step(dt: float, steer_in: float, tuck_in: float, jumped: bool) -> void:
         z += speed * dt
         return
     time += dt
+    if buddies != null:
+        buddy_joined = buddies.step(dt, track, z, x)
+        if not buddy_joined.is_empty():
+            events.append(BUDDY)
     steer = _dead_zone(clampf(steer_in, -1.0, 1.0))
     tuck = clampf(tuck_in, 0.0, 1.0)
     _run_boosters(dt)
@@ -290,10 +311,8 @@ func _move(dt: float) -> void:
             speed *= 1.0 - TURN_BLEED * abilities.turn_bleed_factor() * absf(turned)
 
     var z_before := z
-    z += speed * cos(heading) * dt
+    z += speed * cos(heading * DOWNHILL_HEADING) * dt
     x += speed * sin(heading) * dt
-    if not airborne():
-        x -= track.curve_at(z) * CURVE_PUSH * speed * dt
     if absf(x) > track.half_width:
         x -= signf(x) * DEEP_SNOW_PUSH * dt
     x = clampf(x, -track.half_width - WALL, track.half_width + WALL)
@@ -432,6 +451,12 @@ func _pick(thing: RunThing) -> void:
 
 func _hit(thing: RunThing) -> void:
     _last_hit = thing
+    if thing.kind == RunThing.Kind.ANIMAL:
+        speed *= ANIMAL_BUMP_KEEP
+        thing.animal_state = RunThing.AnimalState.LEAPING
+        thing.solid = false
+        events.append(ANIMAL_BUMPED)
+        return
     if booster_left("mitten") > 0.0:
         boosters.erase("mitten")
         speed *= 0.6
@@ -497,6 +522,7 @@ func _roll_cloud(dt: float) -> void:
     var tucker := track.base_speed * track.slope_at(at)
     if track.open_at(at):
         tucker *= 1.0 + TUCK_GAIN
+    tucker = minf(tucker, track.base_speed * TOP_SPEED)
     cloud_z += tucker * CLOUD_SHARE * dt
     if cloud_z >= z - 1.0 and not finished:
         cloud_caught += 1

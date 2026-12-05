@@ -28,8 +28,10 @@ func _initialize() -> void:
             _ski(LevelMaker.drill(mountain, ability), "%s drill %s" % [mountain.id, ability], false)
     _ski(LevelMaker.home(Mountain.by_id("hoch_ybrig")), "home", false)
     _check_same_twice()
+    _check_animal_bump()
     _check_abilities()
     _check_tour()
+    _check_save()
     if _failures.is_empty():
         print("RESULT: OK")
     else:
@@ -54,16 +56,21 @@ func _ski(track: Track, name: String, tucking: bool) -> void:
     var run := SkiRun.new(track, Abilities.new(), 0)
     var jumped_at := -INF
     var steps := 0
+    var buddies := 0
     while not run.finished and steps < 60 * 400:
         steps += 1
         var ahead := run.z + maxf(run.speed, 4.0) * 0.5
         var wanted := track.path_at(ahead)
-        # Chase the next thing of the story on the ground, if it is near.
-        for thing in track.things_between(run.z + 2.0, run.z + 22.0):
+        # Chase the next thing of the story on the ground, if it is near
+        # (as far as a player looks ahead: farther at speed).
+        for thing in track.things_between(run.z + 2.0, run.z + maxf(22.0, run.speed * 1.2)):
             if thing.kind == RunThing.Kind.ITEM and not thing.taken and thing.height == 0.0:
                 wanted = lerpf(track.path_at(thing.z), thing.x, 0.8)
                 break
-        var steer := clampf((wanted - run.x) * 0.6, -1.0, 1.0)
+        # Aim from where the skier will be in a moment, as a player does: else
+        # the bot overshoots its line at speed and hits what stands beside it.
+        var soon := run.x + run.speed * sin(run.heading) * 0.4
+        var steer := clampf((wanted - soon) * 0.6, -1.0, 1.0)
         var tuck := 0.0
         if tucking and track.open_at(run.z) and track.open_at(ahead + 20.0):
             tuck = 1.0
@@ -76,10 +83,27 @@ func _ski(track: Track, name: String, tucking: bool) -> void:
                 jumped_at = run.time
         track.step_animals(DT, [run.z] as Array[float], [run.speed] as Array[float])
         run.step(DT, steer, tuck, jump)
+        if SkiRun.BUDDY in run.events:
+            buddies += 1
+        if run.buddies != null and run.buddies.current != null:
+            var buddy := run.buddies.current
+            _expect(
+                absf(buddy.x) <= track.half_width,
+                "%s: the buddy left the run (x = %.1f)" % [name, buddy.x]
+            )
     _expect(run.finished, "%s: the bot did not reach the bottom (z = %.0f)" % [name, run.z])
     if not run.finished:
         return
     var is_drill := track.kind.begins_with("drill")
+    if not is_drill:
+        _expect(buddies >= 2, "%s: only %d animals skied along" % [name, buddies])
+        if not track.mountain.animals.is_empty() and track.length > 600.0:
+            _expect(
+                track.count(RunThing.Kind.ANIMAL) >= 2,
+                "%s: only %d animals cross" % [name, track.count(RunThing.Kind.ANIMAL)]
+            )
+    else:
+        _expect(buddies == 0, "%s: an animal skied along in a drill" % name)
     var shortest := 25.0 if is_drill or track.mountain.id == "dubai" else 55.0
     _expect(
         run.finish_time >= shortest and run.finish_time <= 190.0,
@@ -92,6 +116,28 @@ func _ski(track: Track, name: String, tucking: bool) -> void:
         _expect(run.hearts > 0, "%s: no heart picked up" % name)
     if track.kind == Track.CLOUD and tucking:
         _expect(run.cloud_caught == 0, "%s: the cloud caught a skier who tucks" % name)
+
+
+## Bumping into an animal is no crash: the animal leaps aside.
+func _check_animal_bump() -> void:
+    var track := LevelMaker.level_of(Mountain.by_id("davos"), 1)
+    var run := SkiRun.new(track, Abilities.new(), 0)
+    var animal := RunThing.new(RunThing.Kind.ANIMAL, run.z + 1.0, run.x)
+    animal.what = "chamois"
+    animal.from_x = -20.0
+    animal.to_x = 20.0
+    animal.radius = 0.6
+    animal.height = 0.8
+    animal.solid = true
+    track.add(animal)
+    track.sort()
+    run.speed = 8.0
+    for _k in 30:
+        run.step(DT, 0.0, 0.0, false)
+    _expect(run.crashes == 0, "bumping into an animal was a crash")
+    _expect(
+        animal.animal_state == RunThing.AnimalState.LEAPING, "the bumped animal did not leap aside"
+    )
 
 
 func _check_same_twice() -> void:
@@ -123,3 +169,23 @@ func _check_tour() -> void:
     for id: String in ["davos", "cedars", "afriski", "thredbo", "portillo", "whistler"]:
         tour.stamp(id)
     _expect(tour.ready_for_home(), "not home with a stamp from every continent")
+
+
+## The tour survives a save: through the bytes, as in the file.
+func _check_save() -> void:
+    var tour := Tour.new()
+    tour.at = "zermatt"
+    tour.finish_level("zermatt", 2, 3, 61.5, PackedVector2Array([Vector2(1, 2)]), 4)
+    tour.stamps.append("zermatt")
+    tour.train(1, "jumps", true, "zermatt")
+    tour.home_done = true
+    var back := Tour.from_data(bytes_to_var(var_to_bytes(tour.to_data())))
+    _expect(back.at == "zermatt", "save: where the skiers are")
+    _expect(back.stars_of("zermatt")[1] == 3, "save: the stars")
+    _expect(back.items_of("zermatt")[1] == 4, "save: the things found")
+    _expect(back.best_time_of("zermatt", 2) == 61.5, "save: the best time")
+    _expect(back.ghost_of("zermatt", 2).size() == 1, "save: the ghost")
+    _expect(back.stamps == tour.stamps and back.medals == tour.medals, "save: stamps, medals")
+    _expect(back.abilities[1].jumps == 2, "save: the abilities")
+    _expect(back.home_done, "save: home done")
+    _expect(Tour.from_data({"stars": 3, "at": "nowhere"}).at == "hoch_ybrig", "save: bad data")

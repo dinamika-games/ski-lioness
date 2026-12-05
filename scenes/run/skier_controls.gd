@@ -10,6 +10,11 @@ extends RefCounted
 ## The keys steer fully after this long.
 const KEY_RAMP_SECONDS := 0.2
 
+## The steer and the tuck of the camera follow the body with this time
+## constant, so that the skier glides instead of twitching with every pose
+## (the poses come in steps, about 20 a second, and jitter a little; tune).
+const CAMERA_SMOOTH_SECONDS := 0.2
+
 var player := 0
 var players := 1
 
@@ -29,6 +34,8 @@ var _service: Node = null
 var _jumps := -1
 var _key_steer := 0.0
 var _jump_key_was := false
+var _camera_steer := 0.0
+var _camera_tuck := 0.0
 
 
 func _init(index: int, count: int, service: Node) -> void:
@@ -82,7 +89,13 @@ func read(delta: float) -> void:
         if _jumps >= 0 and jumps > _jumps:
             jumped = true
         _jumps = jumps
-        if wanted == 0.0 and camera_sees():
-            steer = float(_service.call("GetSteer", player))
-        if not down and camera_sees():
-            tuck = float(_service.call("GetTuck", player))
+        var sees := camera_sees()
+        var follow := 1.0 - exp(-delta / CAMERA_SMOOTH_SECONDS)
+        var body_steer := float(_service.call("GetSteer", player)) if sees else 0.0
+        var body_tuck := float(_service.call("GetTuck", player)) if sees else 0.0
+        _camera_steer = lerpf(_camera_steer, body_steer, follow)
+        _camera_tuck = lerpf(_camera_tuck, body_tuck, follow)
+        if wanted == 0.0 and sees:
+            steer = _camera_steer
+        if not down and sees:
+            tuck = _camera_tuck
