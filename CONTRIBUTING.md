@@ -1,0 +1,77 @@
+# Contributing
+
+## Overview
+
+The game is made with [Godot] 4.6.2 (.NET), in GDScript for the game and C# for the vision, as described in [DESIGN.md](DESIGN.md) ("Technical design") and in the guideline of [distilled-experience](../distilled-experience/README.md).
+
+* **The game** lives in `scenes/`; for now, only the entry point `scenes/main/` (it shows the title).
+* **The development tools** live in `dev/`, which Godot ignores (`dev/.gdignore`), so that they are never released with the game.
+
+We are prototyping: until the game is playable end to end, the checks are only the formatting, the lint and the types (see "Checks before a pull request").
+The tests, the translations and the saves come once the game works (DESIGN.md, "Order of work").
+
+[Godot]: https://godotengine.org
+
+## Setting up
+
+You need [Git LFS], the .NET 8 SDK, the **.NET** build of Godot 4.6.2 and Python 3.10+.
+
+```
+export GODOT=~/apps/Godot_v4.6.2-stable_mono_linux_x86_64/Godot_v4.6.2-stable_mono_linux.x86_64
+git lfs install && git lfs pull
+python3 -m venv venv && touch venv/.gdignore
+venv/bin/pip install -r dev/requirements.txt
+dotnet build SkiLioness.sln
+$GODOT --headless --path . --import
+```
+
+**Do not skip the `.gdignore`!**
+Without it, Godot imports the whole virtual environment.
+
+[Git LFS]: https://git-lfs.com
+
+## Running the game
+
+```
+$GODOT --path .
+```
+
+Escape quits.
+
+## Checks before a pull request
+
+`dev/continuous_integration/precommit.py` is the one entry point for every check, locally and in CI.
+While prototyping, run:
+
+```
+venv/bin/python dev/continuous_integration/precommit.py --prototype [--overwrite]
+```
+
+The steps run in a fixed order, the fast ones first:
+
+| Step | Checks | With `--overwrite` |
+|---|---|---|
+| `format` | gdformat, `dotnet format`, black | re-formats |
+| `lint` | gdlint | |
+| `lfs`, `assets` | the binaries are in Git LFS; every painting has its prompt | |
+| `translations` | the POT/PO files are up to date (comes with the translations) | re-extracts, merges |
+| `build`, `import`, `check_scripts` | `dotnet build`; the Godot import; `--check-only` on every GDScript | |
+| `unit_tests` | `dotnet test` (comes with the tests) | |
+| `smoke_scenes` | the main scene and every test scene start without an error | |
+| `godot_tests`, `e2e_tests` | the headless Godot tests and the end-to-end bot (come with the tests) | |
+
+`--prototype` runs `format`, `lint`, `build`, `import` and `check_scripts`.
+Without `--overwrite` nothing is written: CI never passes it, so an unformatted file fails CI instead of being fixed there.
+Choose the steps with `--select <step>...` or `--skip <step>...`, e.g., `--select format lint --overwrite`.
+
+The GitHub workflow `.github/workflows/ci.yaml` runs the same script on every push to `main` and every pull request.
+
+## Coding rules
+
+* **Classes, not positional arrays**; no dictionaries as records.
+* **Game time** for the game logic and the UI, never the wall clock.
+* **The vision and the rules are Godot-free** and unit-tested; one bridge node (`Vision`) connects them to the game.
+* **Static types everywhere** in GDScript (`project.godot` treats an untyped declaration as an error); `Nullable`, the analyzers and warnings as errors in C#.
+* Doc comments state the units: pixels, normalized, body units, seconds, degrees.
+* `NOTE (mristin):` comments say why, where the reason is not obvious.
+* Every text a player sees goes through `tr()`, as a whole sentence with named placeholders.

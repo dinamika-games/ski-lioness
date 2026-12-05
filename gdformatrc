@@ -1,0 +1,9 @@
+# Configuration of gdformat and gdlint (gdtoolkit 4.5.0), see
+# dev/continuous_integration/precommit.py.
+excluded_directories: !!set
+  .git: null
+  .godot: null
+  venv: null
+line_length: 100
+safety_checks: null
+use_spaces: 4

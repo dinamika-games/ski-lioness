@@ -1,0 +1,5 @@
+# The development tools; see CONTRIBUTING.md for how to install them.
+# NOTE (mristin):
+# Add a tool here when a script of dev/ needs it, pinned to its version.
+black==24.10.0
+gdtoolkit==4.5.0

@@ -1,2 +1,20 @@
-# ski-lioness
-Ski through a dangerous mountain forest.
+# Ski Lioness
+
+**Ski Lioness (German: Ski-Löwin) is a free downhill skiing game for children, played by standing in front of a webcam in a skier's stance: a lateral lunge to the left or right steers, going down into a tuck goes faster, and a jump jumps.**
+
+You are Leonie, a young lioness from Zurich, who learns to ski at Hoch-Ybrig and then flies around the world to ski the mountains of every continent.
+
+**The game is not playable yet.**
+We are building it now; see [DESIGN.md](DESIGN.md) for what it will be.
+
+**No network access.**
+The game runs entirely on your computer and works offline.
+The webcam images are processed locally, in memory, and are never saved or sent anywhere.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md); the design is in [DESIGN.md](DESIGN.md).
+
+## License
+
+Ski Lioness is licensed under the [MIT License](LICENSE).

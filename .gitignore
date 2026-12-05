@@ -1,25 +1,33 @@
-# Godot 4.2+ specific ignores
-~*.dll
-
-# Godot 4+ specific ignores
+# Godot
 .godot/
-.nomedia
-
-# Godot-specific ignores
 .import/
+.nomedia
 export.cfg
 export_credentials.cfg
 *.tmp
-
-# Imported translations (automatically generated from CSV files)
 *.translation
+~*.dll
 
-# Mono-specific ignores
+# .NET
 .mono/
+bin/
+obj/
 data_*/
 mono_crash.*.json
 
-# Export outputs
-*.exe
-# Uncomment if your project does not version PCK files as runtime dependencies.
-# *.pck
+# The Python virtual environments of the development tools
+/venv/
+/venv-ml/
+__pycache__/
+
+# The downloads and the logs of the development tools
+/.cache/
+
+# The exports (see export_presets.cfg) and their packages (see dev/publish.py)
+/build/
+/dist/
+*.zip
+
+# NOTE (mristin):
+# The recordings of the camera are made only with consent and never committed.
+/recordings/
