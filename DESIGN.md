@@ -9,7 +9,7 @@ Every run is a set of squats, lateral lunges and hops, so you train your legs wh
 
 You are Leonie, a young lioness from Zurich, who learns to ski at Hoch-Ybrig and then flies around the world with her aunt Lina, a pilot, to ski the mountains of every continent: the Alps, the Balkans, Mount Parnassus, the cedars of Lebanon, the High Atlas, the Maluti Mountains, the desert, the Tian Shan, the Great Wall, Hokkaido, the Snowy Mountains, the Southern Alps, the Andes and the Rockies.
 You choose where to fly.
-Every mountain has five levels: you ski through the forest, around the trees and the rocks, past the animals of that mountain, over the jumps and through the gates, pick up boosters on the way, and race the snow cloud down from the summit.
+Every mountain has five levels: you ski through the forest, around the trees and the rocks, past the animals of that mountain, over the jumps, find what the animals of the mountain lost (the chamois' mittens, the squirrel's pine cones, the stars that fell into the Andes), pick up boosters on the way, and race the snow cloud down from the summit.
 After the fifth level you get the stamp of the mountain in your passport, and you choose what Leonie trains next: her speed, her turns or her jumps.
 Then the little plane takes you on, wherever you like.
 
@@ -52,7 +52,7 @@ The flights between the mountains work as in [Splash 'n' Splat](../splash-n-spla
    A level takes 1 to 3 minutes; the lift ride up between the levels and the flight to the next mountain are the rest (guideline 20: rest is part of the design).
    A session is two or three levels; a mountain takes about two sessions.
 8. **Stars, not statistics.**
-   After a level we show the stars, the gates, the jumps and the things picked up, never the number of squats or calories.
+   After a level we show the stars, the things found, the jumps and the hearts, never the number of squats or calories.
 9. **Offline and private**, like our other games.
    The webcam images stay in memory and never leave the computer.
 
@@ -73,7 +73,7 @@ The flights between the mountains work as in [Splash 'n' Splat](../splash-n-spla
   The lions come from Zurich, whose coat of arms the lions hold.
   Ski suit and helmet in colours the players choose (later; section 9).
   The skier on the screen copies the player's stance at once: she leans when the player lunges, crouches when the player tucks and hops when the player jumps, so the players see that the game sees them.
-* **Mrs. Ibex**, the ski teacher at Hoch-Ybrig, who teaches Leonie the stance and the first gates, sends her on the tour, and flies along to every training (section 9).
+* **Mrs. Ibex**, the ski teacher at Hoch-Ybrig, who teaches Leonie the stance and the first turns, sends her on the tour, and flies along to every training (section 9).
 * **Aunt Lina**, the pilot, who flies the little propeller plane, knows a story about every mountain, and waits with hot chocolate (or mint tea, or yak-butter tea, or yerba mate) at the bottom.
 * **The local friends**: at every mountain one of its animals welcomes the skiers and gives the stars at the bottom (a guanaco in Las Leñas, a kea on the Remarkables, a snow leopard on Shymbulak).
 
@@ -81,8 +81,8 @@ The flights between the mountains work as in [Splash 'n' Splat](../splash-n-spla
 
 The start screen asks how many ski (one, or two side by side; section 8) and what to play:
 
-* **World tour** (the main mode): the players choose a mountain on the world map, fly there, and ski its five levels (section 7), with gates, jumps, boosters, things to pick up and stars; after the fifth level they train (section 9) and choose the next mountain.
-* **Free ride** (for the smaller children): a wide, gentle run on any mountain the players have been to, with few trees, small jumps, plenty of boosters, no gates and nothing to lose.
+* **World tour** (the main mode): the players choose a mountain on the world map, fly there, and ski its five levels (section 7), with the story of every mountain, things to find, jumps, boosters and stars; after the fifth level they train (section 9) and choose the next mountain.
+* **Free ride** (for the smaller children): a wide, gentle run on any mountain the players have been to, with few trees, small jumps, plenty of boosters and things to find, and nothing to lose.
   Gingerbread hearts lie in the snow; ski over them to pick them up.
   At the bottom, the lift takes them up again, as long as they like.
   The training of the skier counts here too, but nothing is trained or won.
@@ -216,19 +216,27 @@ Leonie is seen from behind, in the lower third of the screen, a little smaller t
 * **Jump in time**: a jump of the player counts for a kicker or a log if it is seen between 1.2 s before the skier reaches it and 0.3 s after (tune); the skier then takes off exactly at the kicker or the log.
   *Why the wide window:* from the sight of the log to a recognized jump takes the player and the vision about a second (guideline 20: judge "as seen minus the latency"); the game learns the latency of each player and shifts the window (clamped to 0–0.6 s).
 * **Off a kicker**, the flight is longer the faster the skier came (the tuck before pays off); the skier floats over a gap (a stream, a row of small trees, a sleeping badger's snow cave) and lands; in the air she does not steer.
-  A jump off a kicker counts like a gate (section 7.2).
+  Behind a kicker, things of the story float in the air: only a jump reaches them.
 * **Without a jump**: over a kicker the skier rolls up and lands with a small automatic hop; at a log she stumbles over it and slows down (no tumble).
 * **On the flat**, a jump is a little hop, with a puff of snow: fun, and it shows the player that jumps are seen.
 * **Not too many**: at most one marked jump every 5 s (tune), few on the green runs.
 * **Quiet mode** (in the settings): no jumps are needed, the logs become kickers and every kicker hops by itself; for players who should not jump, and for flats with neighbours below.
 
-### 6.5 Things to pick up, gates, sounds
+### 6.5 The story of every mountain, and the things to pick up
 
+**We are not making a sports simulation: no gates, no slalom poles, no race against the clock.**
+Every mountain has a little story, told by its local friend: something the animals lost, scattered down the slopes, and Leonie finds it on the way down.
+
+* **The things of the story**: the little chamois lost their mittens at Hoch-Ybrig, a storm blew the cowbells down at Davos, the squirrel cannot find her pine cones on Kopaonik, the donkey's oranges rolled down at Oukaïmeden, the cheeky keas dropped the skiers' gloves on the Remarkables, stars fell over the Laguna del Inca at Portillo, the ravens took the stones of the stone man at Whistler; one story per mountain, in its data.
+  * The friend asks at the start gate ("Can you find them?") and thanks the skiers at the bottom; after the fifth level the story ends ("Warm paws again! Thank you, Leonie!").
+  * The things lie along the free path, swinging a little to its sides, so the skier steers to pick them up: what the gates did, but as a treasure hunt; never beside a tree.
+  * Some float in the air behind the kickers: only a jump reaches them.
+  * The mountain screen shows how much of the story is done ("Found: 45 of 280"); each level keeps the most found.
+* **Gingerbread hearts**: rows of them on the open snow, mostly on the easy levels and in the free ride.
+* **The hidden thing** of every mountain (a lost mitten at Hoch-Ybrig, a feather of a kea on the Remarkables), off the obvious line, in one of its levels.
 * **Boosters**: section 6.6.
-* **Things to pick up**: gingerbread hearts (free ride), and on every mountain a few hidden things that belong there (a lost mitten at Hoch-Ybrig, a feather of a kea on the Remarkables, an antler shed by an elk in Jackson Hole) off the obvious line.
-* **Gates**: pairs of flags; passing between them rings a bell.
-  A missed gate is only missed (no penalty, no stopping); it counts against the stars.
-* **Sounds**: the hiss of the skis rising with the speed, the wind in a tuck, the whoosh of a jump, the bell of a gate, the "poof" of a crash, the chime of a booster, the animals of the mountain, and a short local tune at the start gate.
+* A thing missed is only missed (no penalty, no stopping); it counts against the stars.
+* **Sounds**: the hiss of the skis rising with the speed, the wind in a tuck, the whoosh of a jump, a happy chime for every thing found, the "poof" of a crash, the chime of a booster, the animals of the mountain, and a short local tune at the start gate.
 
 ### 6.6 Boosters
 
@@ -243,7 +251,7 @@ Each lasts about 12 s (tune), shown as a coloured ring around the skier that shr
 | **Lucky mitten** | A red mitten | The next crash is a bounce: the skier bumps off, says "phew!", and skis on | Everyone |
 | **Magnet** | A horseshoe magnet with a heart | Pulls the hearts, the hidden things and the other boosters nearby to the skier | Everyone |
 
-* **Earned by skiing, not by chance** (guideline 20): the boosters lie at fixed places of a level, the same every time, often on the harder line (behind a jump, between close trees, at the edge of a gate line), so that taking a risk pays.
+* **Earned by skiing, not by chance** (guideline 20): the boosters lie at fixed places of a level, the same every time, often on the harder line (behind a jump, between close trees, at the edge of the free path), so that taking a risk pays.
   Two to four per level (tune); many in the free ride.
 * A booster that runs out is never a loss: the skier just skis as before.
 * Some mountains give their boosters a local look (the wax is chocolate in Bariloche, the lucky mitten is a felt mitten in Karakol); they do the same.
@@ -302,18 +310,18 @@ The levels get harder within a mountain, and the harder mountains are harder fro
 
 | Level | Name | What it is about | Colour |
 |---|---|---|---|
-| 1 | **Warm-up** | A wide, easy run with hearts and a few gates: learn the snow of this mountain | Green or blue |
-| 2 | **Slalom in the forest** | Gates between the trees; the animals cross | Blue or red |
+| 1 | **Warm-up** | A wide, easy run with hearts and many things of the story: learn the snow of this mountain | Green or blue |
+| 2 | **Through the forest** | The things of the story between the trees; the animals cross | Blue or red |
 | 3 | **Jumps** | Kickers and logs, one after the other; boosters behind the jumps | Red |
 | 4 | **The snow cloud** | A soft cloud of powder snow rolls down behind the skier (an avalanche in spirit, a pillow in fact), a little slower than a skier who tucks on the open stretches; who tucks where she can stays ahead. If it catches her, she pops out covered in white, everybody laughs, and she skis on with the cloud a little further back. | Red |
-| 5 | **The summit run** | From the very top, past the landmark, all of it together: forest, gates, jumps, animals; the longest level of the mountain | Red or black |
+| 5 | **The summit run** | From the very top, past the landmark, all of it together: forest, the things of the story, jumps, animals; the longest level of the mountain | Red or black |
 
 * The first level of every mountain is one a child who skis standing can finish; the fifth takes the training of a few mountains to get three stars on the hard mountains (section 9).
 * Every level can be skied again for more stars.
 
 ### 7.3 Stars
 
-Each level gives 1 to 3 stars: one for reaching the bottom (always), one for its goal (most of the gates and jumps, at least three quarters, tune; in the snow cloud: reaching the bottom ahead of it), one for few crashes (at most two; tune).
+Each level gives 1 to 3 stars: one for reaching the bottom (always), one for its goal (most of the things of the story, at least three quarters, tune; in the snow cloud: reaching the bottom ahead of it), one for few crashes (at most two; tune).
 The best time of every level is kept and shown as a **ghost**: a pale skier who skis the best run again beside the player, never in the way.
 
 ### 7.4 The lift
@@ -352,7 +360,7 @@ Two players ski side by side, **each in their half of the camera picture** (guid
 * **The screen is split** into a left and a right half, as the camera picture is: each half has its own 2.5D view behind its own skier (6.1), and each skier sees the other one on the run when she is near.
   *Why not one view for both:* behind the slower skier the faster one shrinks into the distance, and behind the faster one the slower one falls off the screen.
 * The skiers never crash into each other: they pass through each other with a laugh.
-* The things picked up and the stars belong to both; a **double gate** (two pairs of flags side by side) rings a bigger bell when both pass it within a second, and both jumping off a double kicker together gives a bigger cheer, which invites skiing together.
+* The things picked up and the stars belong to both; both jumping off a double kicker together gives a bigger cheer, which invites skiing together.
 * The snow cloud follows the slower of the two, and both escape when both reach the bottom.
 * Each skier has her own training (section 9) and chooses on her own after a mountain; with the screens split, each player points at her own choice.
 * Each half of the camera picture has its own meter, which learns its player on its own (5.4); the game starts when both are ready, or one can start alone and the other drops in at the next level.
@@ -374,7 +382,7 @@ There are three abilities, one for each move of the body:
   The players choose one of the three with the hand cursor.
 * **The training is a short drill of that move**, about 45 s (tune), with Mrs. Ibex at the mountain just done:
   * Speed: hold the tuck down a straight, open slope, and stand up at the flags;
-  * Turns: weave between poles that come closer and closer;
+  * Turns: pick up the things of the story left and right, closer and closer;
   * Jumps: hop over a row of small logs.
   Nothing can fail: every drill gives one step of its ability; a drill done well gives a medal for the passport too.
 * **Steps**: every ability starts at 1 and goes up to 10 (tune).
@@ -407,7 +415,7 @@ There are three abilities, one for each move of the body:
 * **How to stand**: a short animation of the stance, the lunge, the tuck and the jump, with the player's own picture beside it.
 * **The world map**: the choice of the next mountain, the passport, the skier's card, and the flight (7.5).
 * **The mountain**: its picture with the five levels in their colours and their stars, the lift, back to the world map.
-* **The run**: the slope, the skier, the camera panel in the upper right corner (512x384, mirrored, the skeleton, the command word of 5.4; guideline 10), the gates and the hearts of this level in a small corner, nothing else.
+* **The run**: the slope, the skier, the camera panel in the upper right corner (512x384, mirrored, the skeleton, the command word of 5.4; guideline 10), the things of the story and the hearts of this level in a small corner, nothing else.
 * **The bottom**: the stars of the level (big, one after the other), the things found, the best time if beaten.
 * **The stamp and the training**: the stamp of the mountain, the choice of the ability, the drill, the new pip on the card.
 * **The lift** and the choice of the next level.
@@ -448,7 +456,7 @@ There are three abilities, one for each move of the body:
 * **Rest**: the lift after every level, the flight after every mountain; the session suggests a rest after about 15 minutes.
 * **Read aloud** (off by default, V toggles; guideline 20): the command words of the start gate, the buttons under a hand, the headings of the screens, the welcome and the fun fact of a mountain.
 * Keyboard and mouse always work.
-* Colour-blind safe: the gates are flags of two shapes (round and square) as well as two colours, the jumps have their own sign, the hearts are hearts, the closed levels carry a lock.
+* Colour-blind safe: the things of the stories differ in shape, not only in colour, the jumps have their own sign, the hearts are hearts, the closed levels carry a lock.
 
 ---
 
@@ -469,14 +477,15 @@ As in the guideline, unless said otherwise here.
 * **`SkiStanceMeter.cs`** (Godot-free, `scenes/vision/core/`): from the key points of one player per frame to `Steer`, `Tuck`, the `Jumped` events, the joystick (the middle of the hips, the neutral and the standing height, for the camera panel), `Status` (`Absent`, `HipsHidden`, `NoHeadroom`, `TooFar`, `NarrowStance`, `Ready`; only a hint, the stance is read anyway) and `HandsUp`, as in 5.3–5.5.
   The bridge `VisionService.cs` (autoload `Vision`) exposes them as plain getters (`GetSteer(p)`, `GetTuck(p)`, `GetStanceStatus(p)`, `GetHands()`, `GetKeypoints(p)`) and the jumps as queued events (`TakeEvents()`), and the game reads the vision only through it.
   A keyboard controller with the same methods replaces it with `--no-camera`; the fake vision of the tests replaces it in the end-to-end bot.
-* **The rules** are plain classes with `step(dt)` and no drawing (`scenes/run/rules/`): `SkiRun` (the skier's position, heading, speed and height from steer, tuck and jumps, scaled by the skier's abilities and the boosters; the stretches; hits, tumbles, gates, jumps, boosters, pick-ups; the snow cloud), `Abilities` (the steps of speed, turns and jumps, and what each step does, from `data/abilities.json`) and `Tour` (the levels done, the stars, the stamps, where the skiers are, when the tour is done), so that the bots play them headless.
+* **The rules** are plain classes with `step(dt)` and no drawing (`scenes/run/rules/`): `SkiRun` (the skier's position, heading, speed and height from steer, tuck and jumps, scaled by the skier's abilities and the boosters; the stretches; hits, tumbles, jumps, the things of the story, boosters, pick-ups; the snow cloud), `Abilities` (the steps of speed, turns and jumps, and what each step does, from `data/abilities.json`) and `Tour` (the levels done, the stars, the stamps, where the skiers are, when the tour is done), so that the bots play them headless.
   The rules know the run as a track: the distance down the run (`z`) and the position across it (`x`, 0 in the middle of the run), never the screen; a curve of the run is only a number per stretch, which the rules feel as the outward push of 6.2.
   The rendering (`scenes/run/`) only draws what the rules say.
 * **The 2.5D view** (`scenes/run/view/`) is drawn as in the pseudo-3D racers, not with 3D meshes: the run is cut into segments of a few metres, each with its curve and its slope; every frame, the segments ahead of the camera (as far as the look-ahead) are projected onto the screen, the curves added up into the sideways shift and the slopes into the height, and drawn from the back to the front as bands of snow; the things on the run are 2D pictures (`Sprite2D`) at their segment, scaled by `1 / depth` and hidden behind a nearer crest.
   *Why not real 3D* (a mesh with billboards): the pictures stay 2D and painted, as in all our games; it runs with GL Compatibility on weak laptops beside the vision; and the track coordinates of the rules map straight onto the segments.
   A test scene draws a level from the data with the camera moved by the keys, to check the curves, the crests and the look-ahead.
   Game time everywhere (guideline 4.3).
-* **The mountains and their levels** are data: `data/mountains/<nn>_<id>.json` (the name, the country, the place on the map, the trees, the animals, the landmark, the snow, the lift, the local friend, the fun fact with its source, the souvenir), its difficulty (snowflakes) and the ability it likes, and its five levels (stretches, each with its curve and its slope: open snow, forest edge, forest, narrow passage, gate line, jump line, bumps, a field of hearts; each with its slope, width, density, animals, gates, jumps, boosters and a seed).
+* **The mountains and their levels** are data: `data/mountains/<nn>_<id>.json` (the name, the country, the place on the map, the trees, the animals, the landmark, the snow, the lift, the local friend, the fun fact with its source, the souvenir, its region on the world map, and its story: the thing the friend lost, its name, the ask and the thanks), its difficulty (snowflakes) and the ability it likes.
+  The five levels are made from it by `LevelMaker`, seeded, after a template per kind of level (a row of stretches, each with its curve and its slope: open snow, forest edge, forest, narrow passage, a line of the things of the story, jump line, bumps, a field of hearts); a level may get its own stretches in the data later.
   Parsed at start into typed classes and validated (unknown fields, references, a free path at least 2.5 skier widths wide through every stretch, room before every jump, every obstacle in view at least 2 s ahead at top speed: no blind crests, no curve that hides it).
   The trees and the rocks are placed by a seeded generator, so a level is the same every time it is skied (a child can learn it).
 * **The flights**: `scenes/travel_map/` from Splash 'n' Splat, with the world map of 7.4.
@@ -489,7 +498,7 @@ As in the guideline, unless said otherwise here.
 * **Tests** (guideline 12), written once the prototype plays (guideline 1):
   * **Unit tests** (xUnit, `tests/SkiLioness.Tests/`, linking `scenes/vision/core/*.cs`): the stance meter on synthetic stances (stand, lunge left/right, tuck, tuck and lunge, jump, rise out of a tuck, step out, come back, hands up) and on short pieces of consented recordings (`tests/data/stance/*.jsonl.gz`, numbers only, in Git LFS); the 1€ filter; the player picking.
   * **Property-based tests** (CsCheck): steer stays in [-1, 1] and tuck in [0, 1] for any input, also garbage (NaN, teleports, missing knees, missing hips); the signals do not depend on the distance to the camera (body units); a tuck straight down gives no steer; mirroring the pose negates the steer; **rising out of a tuck to standing is never a jump**; a jump is never counted twice.
-  * **Headless Godot tests** (`tests/godot/`): `SkiRun` (speeds stay under the cap with every ability at 10 and every booster at once, a tumble always ends past the obstacle, every gate, jump and booster is reachable, a jump in the window always clears its log, the snow cloud never catches a skier who tucks on every open stretch), `Abilities` (each step only helps; the effects stay within their bounds), `Tour` (every mountain reachable from every other, a level opens after the one before, the tour is done exactly when every continent has a stamp), the mountains data (each level has a free path; every fact has a source), the text fit of every screen in English and German.
+  * **Headless Godot tests** (`tests/godot/`): `SkiRun` (speeds stay under the cap with every ability at 10 and every booster at once, a tumble always ends past the obstacle, every thing of the story, jump and booster is reachable, a jump in the window always clears its log, the snow cloud never catches a skier who tucks on every open stretch), `Abilities` (each step only helps; the effects stay within their bounds), `Tour` (every mountain reachable from every other, a level opens after the one before, the tour is done exactly when every continent has a stamp), the mountains data (each level has a free path; every fact has a source), the text fit of every screen in English and German.
   * **The end-to-end bot** (`tests/godot/end2end/`, `--fixed-fps 60`, seeded): chooses the mountains in a random order and skis every level of each, and the free ride, through the fake vision (plausible steering towards the gaps, tucking on the open stretches, jumping at the marked jumps with a random latency, taking some boosters, some mistakes), takes every flight and every training with a random choice, chooses on every screen only through the fake hands and the dwell, switches between English and German, restarts the game halfway (once saves exist), and checks the contracts every frame: no text overflows, no GUI element overflows, the HUD never covers the skier, one cursor per hand, every text in the language of the game, and the rules (the skier on the run, speed within the cap, stars never decrease, a level always ends at the bottom, the abilities never decrease and stay within 1..10, a stamp comes exactly after the fifth level).
     Fails on any engine `ERROR`.
   * **Balance bots** (`dev/balance/`): skiers that always stand, always tuck, tuck where it is open (the careful one), never jump, and steer at random, each untrained, trained evenly, and trained in one ability only; they report the time of every level (target 1–3 min) and the stars, and check that an untrained skier who stands and never jumps reaches the bottom of every level, that "always tuck" is not faster than "careful" on the red and black levels, that each ability helps most on the mountains that like it, and that no single ability makes the others pointless.
@@ -502,7 +511,7 @@ As in the guideline, unless said otherwise here.
 
 1. The skeleton of the repository (guideline 22, 1–4): layout, LFS, `project.godot`, the `.csproj`, `precommit.py --prototype`, CI.
 2. **The stance experiment**: the vision copied from Drunken Vikings, `SkiStanceMeter`, a test scene with the camera and bars for steer and tuck and flashes for the jumps; tune the numbers on adults and children (with consent), and decide how the player's own stance is measured and adapted (5.4). This decides whether the controls of section 5 hold.
-3. The first level at Hoch-Ybrig with shapes drawn in code: the 2.5D view, steering, tuck, jumps, trees, a tumble, gates, the bottom.
+3. The first level at Hoch-Ybrig with shapes drawn in code: the 2.5D view, steering, tuck, jumps, trees, a tumble, the mittens of the chamois, the bottom.
 4. A play test with children; then the five levels of Hoch-Ybrig, the boosters, the lift, the stars, the snow cloud, the free ride.
 5. The world map, the flights, the passport and the training; then the other mountains, region by region, first with the common trees and animals.
 6. Tests, the fake vision, the bot and the contracts; then the translations (English, German); then the saves.

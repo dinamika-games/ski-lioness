@@ -1,0 +1,36 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "thredbo",
+  "number": 15,
+  "name": "Thredbo",
+  "country": "Australia",
+  "continent": "oceania",
+  "region": "down_under",
+  "latitude": -36.5,
+  "longitude": 148.3,
+  "snowflakes": 1,
+  "likes": "speed",
+  "trees": "snow_gum",
+  "snow": "soft",
+  "backdrop": "round_peak",
+  "landmark": "Mount Kosciuszko, the highest of mainland Australia",
+  "animals": [
+    "wombat",
+    "kangaroo",
+    "rosella"
+  ],
+  "friend": "wombat",
+  "lift": "chairlift",
+  "sky": "86c6f0",
+  "hidden": "gum nut",
+  "souvenir": "gum nut",
+  "fact": "Here it is winter in July.",
+  "fact_source": "",
+  "story": {
+    "item": "cone",
+    "name": "gum nuts",
+    "color": "9a7a50",
+    "intro": "The wombat's gum nuts are scattered in the snow, and wombats dig slowly.",
+    "end": "The wombat yawns happily in his burrow."
+  }
+}

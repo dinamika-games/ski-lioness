@@ -1,0 +1,35 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "davos",
+  "number": 2,
+  "name": "Davos",
+  "country": "Switzerland",
+  "continent": "europe",
+  "region": "switzerland",
+  "latitude": 46.8,
+  "longitude": 9.84,
+  "snowflakes": 1,
+  "likes": "speed",
+  "trees": "larch",
+  "snow": "soft",
+  "backdrop": "lake",
+  "landmark": "The lake of Davos and the little red train on its bridges",
+  "animals": [
+    "ibex",
+    "red_deer"
+  ],
+  "friend": "ibex",
+  "lift": "gondola",
+  "sky": "9cc8ee",
+  "hidden": "cowbell",
+  "souvenir": "cowbell",
+  "fact": "The ibex is on the coat of arms of Graubünden.",
+  "fact_source": "",
+  "story": {
+    "item": "bell",
+    "name": "cowbells",
+    "color": "e0b040",
+    "intro": "A storm blew the cowbells of the farm down the mountain. The cows miss their music!",
+    "end": "Ding, dong! The cows dance in the meadow."
+  }
+}

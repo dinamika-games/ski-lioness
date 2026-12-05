@@ -1,0 +1,35 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "cedars",
+  "number": 7,
+  "name": "The Cedars",
+  "country": "Lebanon",
+  "continent": "asia",
+  "region": "arabia_africa",
+  "latitude": 34.25,
+  "longitude": 36.05,
+  "snowflakes": 1,
+  "likes": "turns",
+  "trees": "cedar",
+  "snow": "sunny",
+  "backdrop": "sea_ridge",
+  "landmark": "The grove of the old cedars, the sea far away",
+  "animals": [
+    "fox",
+    "goat"
+  ],
+  "friend": "goat",
+  "lift": "t_bar",
+  "sky": "82c0f2",
+  "hidden": "cedar cone",
+  "souvenir": "cedar cone",
+  "fact": "The cedar is on the flag of Lebanon; you can ski in the morning and swim in the sea in the afternoon.",
+  "fact_source": "",
+  "story": {
+    "item": "cone",
+    "name": "cedar cones",
+    "color": "8a6a40",
+    "intro": "The goats knocked the cedar cones off the old trees. The shepherd wants to plant new cedars.",
+    "end": "New little cedars will grow from the cones."
+  }
+}

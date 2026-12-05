@@ -1,0 +1,36 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "hoch_ybrig",
+  "number": 1,
+  "name": "Hoch-Ybrig",
+  "country": "Switzerland",
+  "continent": "europe",
+  "region": "switzerland",
+  "latitude": 47.03,
+  "longitude": 8.8,
+  "snowflakes": 1,
+  "likes": "turns",
+  "trees": "spruce",
+  "snow": "soft",
+  "backdrop": "twin_peaks",
+  "landmark": "The Sihlsee below, the two peaks of the Mythen",
+  "animals": [
+    "chamois",
+    "hare",
+    "grouse"
+  ],
+  "friend": "chamois",
+  "lift": "chairlift",
+  "sky": "8fc4ec",
+  "hidden": "lost mitten",
+  "souvenir": "lost mitten",
+  "fact": "Leonie learns to ski here; it is an hour from Zurich.",
+  "fact_source": "",
+  "story": {
+    "item": "mitten",
+    "name": "mittens",
+    "color": "d83a3a",
+    "intro": "The little chamois lost their mittens all over the slope. Can you find them?",
+    "end": "Warm paws again! Thank you, Leonie!"
+  }
+}

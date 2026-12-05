@@ -1,0 +1,36 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "whistler",
+  "number": 21,
+  "name": "Whistler",
+  "country": "Canada",
+  "continent": "north_america",
+  "region": "north_america",
+  "latitude": 50.12,
+  "longitude": -122.95,
+  "snowflakes": 3,
+  "likes": "jumps",
+  "trees": "fir",
+  "snow": "wet",
+  "backdrop": "round_peak",
+  "landmark": "The stone man (inukshuk) on the peak",
+  "animals": [
+    "mountain_goat",
+    "snowshoe_hare",
+    "raven"
+  ],
+  "friend": "mountain_goat",
+  "lift": "gondola",
+  "sky": "8fbde6",
+  "hidden": "inukshuk",
+  "souvenir": "inukshuk",
+  "fact": "Whistler is named after the whistle of the marmots, who sleep in winter.",
+  "fact_source": "",
+  "story": {
+    "item": "stone",
+    "name": "stones",
+    "color": "9a9aa4",
+    "intro": "The ravens took the stones of the stone man on the peak. Help the mountain goat build him again!",
+    "end": "The stone man stands on the peak again, watching over the skiers."
+  }
+}

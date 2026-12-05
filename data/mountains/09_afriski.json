@@ -1,0 +1,35 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "afriski",
+  "number": 9,
+  "name": "Afriski",
+  "country": "Lesotho",
+  "continent": "africa",
+  "region": "arabia_africa",
+  "latitude": -28.82,
+  "longitude": 28.73,
+  "snowflakes": 2,
+  "likes": "jumps",
+  "trees": "none",
+  "snow": "thin",
+  "backdrop": "table",
+  "landmark": "The Maluti Mountains",
+  "animals": [
+    "pony",
+    "vulture"
+  ],
+  "friend": "pony",
+  "lift": "t_bar",
+  "sky": "89c4ee",
+  "hidden": "Basotho hat",
+  "souvenir": "Basotho hat",
+  "fact": "All of Lesotho lies higher than 1,400 m.",
+  "fact_source": "",
+  "story": {
+    "item": "hat",
+    "name": "straw hats",
+    "color": "c8a040",
+    "intro": "The wind blew away the straw hats of the shepherds. The pony knows where they flew.",
+    "end": "The shepherds wave their hats: thank you!"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "zermatt",
+  "number": 3,
+  "name": "Zermatt",
+  "country": "Switzerland",
+  "continent": "europe",
+  "region": "switzerland",
+  "latitude": 46.02,
+  "longitude": 7.75,
+  "snowflakes": 2,
+  "likes": "jumps",
+  "trees": "larch",
+  "snow": "glacier",
+  "backdrop": "horn",
+  "landmark": "The Matterhorn",
+  "animals": [
+    "chamois",
+    "blacknose_sheep",
+    "st_bernard"
+  ],
+  "friend": "st_bernard",
+  "lift": "gondola",
+  "sky": "7fb8ea",
+  "hidden": "edelweiss",
+  "souvenir": "edelweiss",
+  "fact": "No cars drive in Zermatt.",
+  "fact_source": "",
+  "story": {
+    "item": "flower",
+    "name": "edelweiss",
+    "color": "f4f4f4",
+    "intro": "The Saint Bernard dropped the edelweiss for the village feast in the snow.",
+    "end": "The village feast can begin: edelweiss for everyone!"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "remarkables",
+  "number": 16,
+  "name": "The Remarkables",
+  "country": "New Zealand",
+  "continent": "oceania",
+  "region": "down_under",
+  "latitude": -45.05,
+  "longitude": 168.81,
+  "snowflakes": 3,
+  "likes": "jumps",
+  "trees": "none",
+  "snow": "soft",
+  "backdrop": "jagged",
+  "landmark": "Lake Wakatipu and the old steamship on the lake",
+  "animals": [
+    "kea",
+    "sheep"
+  ],
+  "friend": "kea",
+  "lift": "chairlift",
+  "sky": "84c1ee",
+  "hidden": "kea feather",
+  "souvenir": "kea feather",
+  "fact": "Keas like to pull at ski bags and car wipers.",
+  "fact_source": "",
+  "story": {
+    "item": "mitten",
+    "name": "gloves",
+    "color": "2a6ad8",
+    "intro": "The cheeky keas stole the skiers' gloves and dropped them on the slope!",
+    "end": "The skiers get their gloves back; the keas look for new mischief."
+  }
+}

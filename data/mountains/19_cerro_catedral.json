@@ -1,0 +1,36 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "cerro_catedral",
+  "number": 19,
+  "name": "Cerro Catedral",
+  "country": "Argentina",
+  "continent": "south_america",
+  "region": "andes",
+  "latitude": -41.17,
+  "longitude": -71.44,
+  "snowflakes": 2,
+  "likes": "turns",
+  "trees": "lenga",
+  "snow": "soft",
+  "backdrop": "lake",
+  "landmark": "The lake Nahuel Huapi and the town of Bariloche",
+  "animals": [
+    "parakeet",
+    "huemul",
+    "st_bernard"
+  ],
+  "friend": "huemul",
+  "lift": "chairlift",
+  "sky": "8bc1ea",
+  "hidden": "chocolate",
+  "souvenir": "chocolate",
+  "fact": "Swiss settlers helped to build Bariloche, famous for its chocolate.",
+  "fact_source": "",
+  "story": {
+    "item": "chocolate",
+    "name": "chocolates",
+    "color": "6a3a1a",
+    "intro": "The huemul dropped the chocolates of Bariloche all over the slope.",
+    "end": "Chocolate for everyone: Bariloche is famous for it."
+  }
+}

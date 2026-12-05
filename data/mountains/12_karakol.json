@@ -1,0 +1,35 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "karakol",
+  "number": 12,
+  "name": "Karakol",
+  "country": "Kyrgyzstan",
+  "continent": "asia",
+  "region": "silk_road",
+  "latitude": 42.43,
+  "longitude": 78.48,
+  "snowflakes": 3,
+  "likes": "turns",
+  "trees": "spruce",
+  "snow": "powder",
+  "backdrop": "lake",
+  "landmark": "The lake Issyk-Kul and the yurts",
+  "animals": [
+    "siberian_ibex",
+    "horse"
+  ],
+  "friend": "siberian_ibex",
+  "lift": "chairlift",
+  "sky": "8bbfeb",
+  "hidden": "felt kalpak",
+  "souvenir": "felt kalpak",
+  "fact": "Issyk-Kul means \"warm lake\": it never freezes.",
+  "fact_source": "",
+  "story": {
+    "item": "hat",
+    "name": "felt hats",
+    "color": "f4f4f4",
+    "intro": "The felt hats of the hunters blew off in the wind. The ibex saw them fly.",
+    "end": "The hunters bow with their hats: thank you!"
+  }
+}

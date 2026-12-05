@@ -1,0 +1,35 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "oukaimeden",
+  "number": 8,
+  "name": "Oukaïmeden",
+  "country": "Morocco",
+  "continent": "africa",
+  "region": "arabia_africa",
+  "latitude": 31.2,
+  "longitude": -7.86,
+  "snowflakes": 2,
+  "likes": "speed",
+  "trees": "juniper",
+  "snow": "thin",
+  "backdrop": "round_peak",
+  "landmark": "Toubkal, the highest mountain of North Africa, and a Berber village",
+  "animals": [
+    "barbary_sheep",
+    "donkey"
+  ],
+  "friend": "donkey",
+  "lift": "donkey",
+  "sky": "7dbdf2",
+  "hidden": "clay tile",
+  "souvenir": "clay tile",
+  "fact": "Old rock carvings of animals lie near the slopes.",
+  "fact_source": "",
+  "story": {
+    "item": "fruit",
+    "name": "oranges",
+    "color": "f08a20",
+    "intro": "The bags of the donkey burst, and the oranges rolled down the slope.",
+    "end": "The donkey carries the oranges to the market, and you get the sweetest one."
+  }
+}

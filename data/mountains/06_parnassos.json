@@ -1,0 +1,36 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "parnassos",
+  "number": 6,
+  "name": "Parnassos",
+  "country": "Greece",
+  "continent": "europe",
+  "region": "balkans",
+  "latitude": 38.53,
+  "longitude": 22.62,
+  "snowflakes": 2,
+  "likes": "jumps",
+  "trees": "fir",
+  "snow": "sunny",
+  "backdrop": "sea_ridge",
+  "landmark": "The Gulf of Corinth, with Delphi below",
+  "animals": [
+    "fox",
+    "hare",
+    "raven"
+  ],
+  "friend": "raven",
+  "lift": "chairlift",
+  "sky": "86c3f0",
+  "hidden": "lyre",
+  "souvenir": "lyre",
+  "fact": "In the old Greek stories, the Muses lived on Mount Parnassus.",
+  "fact_source": "",
+  "story": {
+    "item": "feather",
+    "name": "feathers",
+    "color": "2a2a3a",
+    "intro": "The wind blew away the raven's best feathers. He wants to look smart again!",
+    "end": "The raven looks smart again, and caws a song for you."
+  }
+}

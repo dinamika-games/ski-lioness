@@ -1,0 +1,34 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "dubai",
+  "number": 10,
+  "name": "The indoor slope of Dubai",
+  "country": "United Arab Emirates",
+  "continent": "asia",
+  "region": "arabia_africa",
+  "latitude": 25.12,
+  "longitude": 55.2,
+  "snowflakes": 1,
+  "likes": "speed",
+  "trees": "none",
+  "snow": "indoor",
+  "backdrop": "indoor",
+  "landmark": "A slope under a roof; the desert and the tall towers outside",
+  "animals": [
+    "penguin"
+  ],
+  "friend": "penguin",
+  "lift": "chairlift",
+  "sky": "c9ccd2",
+  "hidden": "snow globe",
+  "souvenir": "snow globe",
+  "fact": "Outside it can be over 40 °C.",
+  "fact_source": "",
+  "story": {
+    "item": "fish",
+    "name": "fish",
+    "color": "8ab0d0",
+    "intro": "The penguins' fish slid all over the slope. Lunch time!",
+    "end": "Full tummies: the penguins slide happily."
+  }
+}

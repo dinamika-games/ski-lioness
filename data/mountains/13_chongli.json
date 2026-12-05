@@ -1,0 +1,35 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "chongli",
+  "number": 13,
+  "name": "Chongli",
+  "country": "China",
+  "continent": "asia",
+  "region": "far_east",
+  "latitude": 40.96,
+  "longitude": 115.43,
+  "snowflakes": 2,
+  "likes": "jumps",
+  "trees": "birch",
+  "snow": "soft",
+  "backdrop": "wall",
+  "landmark": "The Great Wall on the hills",
+  "animals": [
+    "pheasant",
+    "roe_deer"
+  ],
+  "friend": "pheasant",
+  "lift": "gondola",
+  "sky": "9cc3e4",
+  "hidden": "paper lantern",
+  "souvenir": "paper lantern",
+  "fact": "Beijing held the Summer Olympics in 2008 and the Winter Olympics in 2022, the first city to hold both.",
+  "fact_source": "",
+  "story": {
+    "item": "lantern",
+    "name": "lanterns",
+    "color": "d83a3a",
+    "intro": "The pheasant needs the paper lanterns for the festival, but the wind scattered them.",
+    "end": "The lanterns glow on the Great Wall tonight."
+  }
+}

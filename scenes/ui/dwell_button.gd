@@ -1,0 +1,180 @@
+class_name DwellButton
+extends Control
+
+## A big card of the screens, which a hand clicks by holding its cursor (see
+## [HandCursor]) still over it for [constant DWELL_SECONDS]: a ring fills
+## around the cursor meanwhile (DESIGN.md, 5.6). The mouse clicks it, too, and
+## so does the keyboard: the [member key] (e.g., 1 to 6), or Enter when it is
+## the only card.
+##
+## The card shows a title, an optional detail (a second line), an optional
+## colour (a band at the top), optional stars, and an optional drawing (a
+## Callable which draws into the box at the top of the card).
+
+signal pressed
+
+## The hand holds still this long to click.
+const DWELL_SECONDS := 2.0
+
+const _GROW := 6.0
+const _PAPER := Color("fffaf0")
+const _PAPER_OFF := Color("d8d0c0")
+const _INK := Color("1e2a3a")
+const _GOLD := Color("f2c14e")
+
+var title := ""
+var detail := ""
+var band := Color.TRANSPARENT
+var enabled := true
+
+## The stars to show, -1 for none.
+var stars := -1
+
+## Draws the picture of the card: func(canvas: CanvasItem, box: Rect2).
+var picture := Callable()
+
+## A key which presses the card, or KEY_NONE.
+var key := KEY_NONE
+
+## How far the hand has held still, in [0, 1].
+var progress := 0.0
+
+var _mouse_inside := false
+
+
+static func make(card_title: String, card_size: Vector2, on_pressed: Callable) -> DwellButton:
+    var button := DwellButton.new()
+    button.title = card_title
+    button.custom_minimum_size = card_size
+    button.size = card_size
+    button.pressed.connect(on_pressed)
+    return button
+
+
+func _ready() -> void:
+    mouse_filter = Control.MOUSE_FILTER_STOP
+    mouse_entered.connect(func() -> void: _mouse_inside = true)
+    mouse_exited.connect(func() -> void: _mouse_inside = false)
+
+
+func _gui_input(event: InputEvent) -> void:
+    if event is InputEventMouseButton:
+        var click: InputEventMouseButton = event
+        if click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+            accept_event()
+            press()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+    if key == KEY_NONE or not is_visible_in_tree():
+        return
+    var key_event: InputEventKey = event
+    if key_event.pressed and not key_event.echo and key_event.physical_keycode == key:
+        get_viewport().set_input_as_handled()
+        press()
+
+
+func _process(delta: float) -> void:
+    if is_visible_in_tree() and enabled and _hand_inside():
+        progress += delta / DWELL_SECONDS
+        if progress >= 1.0:
+            progress = 0.0
+            press()
+    else:
+        progress = 0.0
+    queue_redraw()
+
+
+func press() -> void:
+    if not enabled:
+        return
+    progress = 0.0
+    pressed.emit()
+
+
+func hovered() -> bool:
+    return _hand_inside() or (_mouse_inside and not HandCursor.by_hand)
+
+
+func _hand_inside() -> bool:
+    var rect := get_global_rect()
+    for point in HandCursor.points():
+        if rect.has_point(point):
+            return true
+    return false
+
+
+func _draw() -> void:
+    var lit := enabled and hovered()
+    var rect := Rect2(Vector2.ZERO, size)
+    if lit:
+        rect = rect.grow(_GROW)
+    draw_rect(Rect2(rect.position + Vector2(5, 7), rect.size), Color(0, 0, 0, 0.3))
+    draw_rect(rect, _PAPER if enabled else _PAPER_OFF)
+    if band.a > 0.0:
+        draw_rect(Rect2(rect.position, Vector2(rect.size.x, 16)), band)
+    draw_rect(rect, _GOLD if lit else _INK, false, 6.0 if lit else 3.0)
+    var font := ThemeDB.fallback_font
+    var top := 24.0
+    var box_height := 0.0
+    if picture.is_valid():
+        box_height = size.y * 0.45
+        picture.call(self, Rect2(12, top, size.x - 24, box_height))
+        top += box_height + 6
+    elif stars >= 0:
+        _draw_stars(Vector2(size.x * 0.5, top + 26))
+        top += 56
+    var title_size := 30 if size.x >= 260 else 24
+    var lines := _wrap(font, title, size.x - 28, title_size)
+    if box_height == 0.0 and stars < 0:
+        top = (
+            (size.y - lines.size() * (title_size + 6) - (30 if not detail.is_empty() else 0)) * 0.5
+        )
+    for line in lines:
+        top += title_size + 4
+        draw_string(
+            font,
+            Vector2(14, top),
+            line,
+            HORIZONTAL_ALIGNMENT_CENTER,
+            size.x - 28,
+            title_size,
+            _INK if enabled else Color(_INK, 0.5)
+        )
+    if not detail.is_empty():
+        var detail_size := 22
+        for line in _wrap(font, detail, size.x - 28, detail_size):
+            top += detail_size + 6
+            draw_string(
+                font,
+                Vector2(14, top),
+                line,
+                HORIZONTAL_ALIGNMENT_CENTER,
+                size.x - 28,
+                detail_size,
+                Color(_INK, 0.75)
+            )
+    if picture.is_valid() and stars >= 0:
+        _draw_stars(Vector2(size.x * 0.5, size.y - 30))
+
+
+func _draw_stars(center: Vector2) -> void:
+    for k in 3:
+        var at := center + Vector2((k - 1) * 44.0, 0)
+        StarShape.draw(self, at, 20.0, k < stars)
+
+
+static func _wrap(font: Font, text: String, width: float, font_size: int) -> Array[String]:
+    var lines: Array[String] = []
+    var line := ""
+    for word in text.split(" "):
+        var tried := word if line.is_empty() else line + " " + word
+        if font.get_string_size(tried, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+            if not line.is_empty():
+                lines.append(line)
+            line = word
+        else:
+            line = tried
+    if not line.is_empty():
+        lines.append(line)
+    return lines

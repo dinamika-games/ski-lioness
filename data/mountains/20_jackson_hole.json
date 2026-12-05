@@ -1,0 +1,36 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "jackson_hole",
+  "number": 20,
+  "name": "Jackson Hole",
+  "country": "USA",
+  "continent": "north_america",
+  "region": "north_america",
+  "latitude": 43.59,
+  "longitude": -110.83,
+  "snowflakes": 3,
+  "likes": "jumps",
+  "trees": "pine",
+  "snow": "powder",
+  "backdrop": "jagged",
+  "landmark": "The Grand Teton",
+  "animals": [
+    "moose",
+    "elk",
+    "bison"
+  ],
+  "friend": "moose",
+  "lift": "gondola",
+  "sky": "88c0ec",
+  "hidden": "antler",
+  "souvenir": "antler",
+  "fact": "Thousands of elk spend the winter in the valley.",
+  "fact_source": "",
+  "story": {
+    "item": "hat",
+    "name": "cowboy hats",
+    "color": "8a5a32",
+    "intro": "The wind blew away the hats of the cowboys in the valley. The moose saw them fly.",
+    "end": "Yee-haw! The cowboys wave their hats."
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "jahorina",
+  "number": 5,
+  "name": "Jahorina",
+  "country": "Bosnia and Herzegovina",
+  "continent": "europe",
+  "region": "balkans",
+  "latitude": 43.74,
+  "longitude": 18.57,
+  "snowflakes": 2,
+  "likes": "speed",
+  "trees": "fir",
+  "snow": "soft",
+  "backdrop": "valley_town",
+  "landmark": "Sarajevo in the valley below",
+  "animals": [
+    "horse",
+    "chamois"
+  ],
+  "friend": "horse",
+  "lift": "chairlift",
+  "sky": "9ac4e8",
+  "hidden": "olympic pin",
+  "souvenir": "olympic pin",
+  "fact": "The women's ski races of the Winter Olympics of 1984 were held here.",
+  "fact_source": "",
+  "story": {
+    "item": "fruit",
+    "name": "apples",
+    "color": "d83a3a",
+    "intro": "The mountain horses dropped the apples for their foals on the way down.",
+    "end": "Crunch, crunch! The foals love their apples."
+  }
+}

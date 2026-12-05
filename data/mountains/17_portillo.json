@@ -1,0 +1,35 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "portillo",
+  "number": 17,
+  "name": "Portillo",
+  "country": "Chile",
+  "continent": "south_america",
+  "region": "andes",
+  "latitude": -32.84,
+  "longitude": -70.13,
+  "snowflakes": 3,
+  "likes": "speed",
+  "trees": "none",
+  "snow": "glacier",
+  "backdrop": "horn",
+  "landmark": "The lake Laguna del Inca, with Aconcagua far away",
+  "animals": [
+    "condor",
+    "viscacha"
+  ],
+  "friend": "viscacha",
+  "lift": "chairlift",
+  "sky": "7cbcf2",
+  "hidden": "Andean scarf",
+  "souvenir": "Andean scarf",
+  "fact": "Aconcagua is the highest mountain outside Asia.",
+  "fact_source": "",
+  "story": {
+    "item": "star",
+    "name": "stars",
+    "color": "f2c14e",
+    "intro": "Stars fell from the night sky over the lake. The viscacha wants to put them back.",
+    "end": "The stars shine over the Laguna del Inca again."
+  }
+}

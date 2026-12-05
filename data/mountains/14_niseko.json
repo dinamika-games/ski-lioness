@@ -1,0 +1,36 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "niseko",
+  "number": 14,
+  "name": "Niseko",
+  "country": "Japan",
+  "continent": "asia",
+  "region": "far_east",
+  "latitude": 42.86,
+  "longitude": 140.69,
+  "snowflakes": 2,
+  "likes": "turns",
+  "trees": "birch",
+  "snow": "powder",
+  "backdrop": "volcano",
+  "landmark": "Mount Yōtei and a hot spring steaming at the bottom",
+  "animals": [
+    "fox",
+    "sika_deer",
+    "flying_squirrel"
+  ],
+  "friend": "fox",
+  "lift": "gondola",
+  "sky": "a7c7e6",
+  "hidden": "onsen towel",
+  "souvenir": "onsen towel",
+  "fact": "The cold wind from Siberia brings the snow over the sea.",
+  "fact_source": "",
+  "story": {
+    "item": "fruit",
+    "name": "mandarins",
+    "color": "f08a20",
+    "intro": "The fox dropped the mandarins for the hot spring picnic in the deep powder.",
+    "end": "Mandarins in the hot spring: what a picnic!"
+  }
+}

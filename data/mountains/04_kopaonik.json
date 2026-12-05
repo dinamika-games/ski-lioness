@@ -1,0 +1,35 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "kopaonik",
+  "number": 4,
+  "name": "Kopaonik",
+  "country": "Serbia",
+  "continent": "europe",
+  "region": "balkans",
+  "latitude": 43.29,
+  "longitude": 20.81,
+  "snowflakes": 1,
+  "likes": "turns",
+  "trees": "spruce",
+  "snow": "soft",
+  "backdrop": "round_peak",
+  "landmark": "Pančić's Peak",
+  "animals": [
+    "roe_deer",
+    "squirrel"
+  ],
+  "friend": "squirrel",
+  "lift": "chairlift",
+  "sky": "95c6ec",
+  "hidden": "pine cone",
+  "souvenir": "pine cone",
+  "fact": "Kopaonik has more sunny days than most ski mountains of Europe.",
+  "fact_source": "",
+  "story": {
+    "item": "cone",
+    "name": "pine cones",
+    "color": "8a5a32",
+    "intro": "The squirrel hid her pine cones for the winter, and now she cannot find them.",
+    "end": "Her pantry is full: the squirrel will not be hungry this winter."
+  }
+}

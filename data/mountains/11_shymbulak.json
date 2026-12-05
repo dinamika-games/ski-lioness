@@ -1,0 +1,35 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "shymbulak",
+  "number": 11,
+  "name": "Shymbulak",
+  "country": "Kazakhstan",
+  "continent": "asia",
+  "region": "silk_road",
+  "latitude": 43.13,
+  "longitude": 77.08,
+  "snowflakes": 2,
+  "likes": "speed",
+  "trees": "spruce",
+  "snow": "soft",
+  "backdrop": "horn",
+  "landmark": "Almaty below, and the ice rink of Medeu",
+  "animals": [
+    "snow_leopard",
+    "eagle"
+  ],
+  "friend": "snow_leopard",
+  "lift": "gondola",
+  "sky": "8cc2ee",
+  "hidden": "apple",
+  "souvenir": "apple",
+  "fact": "The snow leopard is on the coat of arms of Almaty.",
+  "fact_source": "",
+  "story": {
+    "item": "fruit",
+    "name": "apples",
+    "color": "c8202a",
+    "intro": "The snow leopard's friends left their apples on the slope; Almaty is the city of apples.",
+    "end": "An apple feast in the snow! The snow leopard purrs."
+  }
+}
