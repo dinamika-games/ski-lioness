@@ -12,3 +12,20 @@ indent_size = 4
 [*.{yaml,yml,json,csproj}]
 indent_style = space
 indent_size = 2
+
+[*.cs]
+# NOTE (mristin):
+# Public fields are our convention for the numbers to tune (e.g.,
+# SkiStanceMeter.JumpRise) and for the fields of readonly structs (e.g.,
+# Keypoint.X), as in the guideline of distilled-experience.
+dotnet_diagnostic.CA1051.severity = none
+
+# NOTE (mristin):
+# The Godot nodes (e.g., VisionService) live in the global namespace, where
+# Godot looks for the class of a script.
+dotnet_diagnostic.CA1050.severity = none
+
+# NOTE (mristin):
+# GDScript calls the getters of the nodes on their instance; a static method
+# is not reachable from GDScript.
+dotnet_diagnostic.CA1822.severity = none

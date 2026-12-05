@@ -38,6 +38,34 @@ $GODOT --path .
 
 Escape quits.
 
+## Trying the stance with the camera
+
+The controls (DESIGN.md, section 5) are read by `SkiStanceMeter` in
+`scenes/vision/core/`. Try them with:
+
+```
+$GODOT --path . --script dev/stance/record_stance.gd -- --plan
+```
+
+It shows the mirrored camera picture with the skeleton, the steer and the
+tuck as bars, a lamp for every jump, a small slope to ski on, and the signals
+over the last ten seconds. `--plan` calls about a minute and a half of moves
+(stand, lunges, tucks, a slalom, jumps, quick stand-ups, hands up) with a
+beep. Without it, move as you like; Space marks a moment;
+Escape quits. There is no calibration: the meter adapts to the player on the fly. `--log-pose` also prints the stance into the log.
+
+The tool records only numbers (the key points and the signals) into
+`~/Downloads/stance_recordings/`; `--no-record` records nothing. Check a
+recording with:
+
+```
+venv/bin/python dev/stance/analyze.py ~/Downloads/stance_recordings/<file>.jsonl --plot out.png
+```
+
+It prints for every move what the vision read and whether that is right
+(e.g., a lunge to the left steers left without a tuck, a jump counts once).
+Recordings are never committed.
+
 ## Checks before a pull request
 
 `dev/continuous_integration/precommit.py` is the one entry point for every check, locally and in CI.

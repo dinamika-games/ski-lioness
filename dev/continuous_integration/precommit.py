@@ -48,6 +48,7 @@ BINARY_SUFFIXES: Final[Set[str]] = {
     ".webp",
     ".gif",
     ".ogg",
+    ".gz",
     ".wav",
     ".mp3",
     ".glb",

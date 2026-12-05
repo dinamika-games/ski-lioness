@@ -92,8 +92,8 @@ The start screen asks how many ski (one, or two side by side; section 8) and wha
 ### 5.1 What the camera sees
 
 **The camera sees the player from the head to the knees; never the feet.**
-The laptop stands at hip height (a chair or a low table), about 2–2.5 m away (tune), with room above the head for a jump (at least 0.15 of the picture; tune).
-Everything below is measured from the shoulders, the hips and the knees (and the head for the player picking and the distance).
+The laptop stands at hip height (a chair or a low table), about 2–2.5 m away (tune), with room above the shoulders for a jump (at least 0.6 shoulder widths; tune). The head may be cut off: a laptop camera often cannot show the head and the knees at once, and the controls need only the shoulders and the hips; the knees are often missed, too, and are not needed (5.3).
+Everything below is measured from the shoulders and the hips (and the head, when seen, for where the player is; the knees only for the hint "FEET WIDER").
 
 ### 5.2 What the player does
 
@@ -111,52 +111,54 @@ Everything below is measured from the shoulders, the hips and the knees (and the
   The skier jumps over a log or off a kicker (section 6.4); on the flat she makes a little hop for fun.
 * Tuck and steer combine: a skier can tuck and lunge at once, and turns a little less sharply while doing so (section 6).
 
-### 5.3 The signals the game reads
+### 5.3 The signals the game reads: the hips as a joystick
 
-Three, and they do not compete (guideline 20: each level reads a few signals that do not compete):
+Three, and they do not compete (guideline 20: each level reads a few signals that do not compete).
+**The middle of the hips is a joystick**, as the middle of the shoulders is in Baugenossen: to the side steers, down tucks, quickly up above standing jumps.
+The camera panel shows it as a yellow dot, with two dashed lines up and down where the full steer is to each side, and two dashed lines across: the standing height (above it, a jump) and the full tuck.
+No skeleton: it only clutters.
 
 | Signal | Range | Measured as | Dead zone | Notes |
 |---|---|---|---|---|
-| **Steer** | -1 (left) .. +1 (right) | The horizontal offset of the hip centre from the midpoint of the knees, divided by half the player's own knee spread (5.4) | ±0.12 (tune) | Full steer at about half of that (tune). |
-| **Tuck** | 0 (standing) .. 1 (full tuck) | How much **the longer of the two thighs** (hip to knee in the picture, in shoulder widths) got shorter than when standing | 0.06 (tune) | Full tuck at about 0.3 shorter (tune). |
-| **Jump** | an event | The shoulders and the hips rise above their standing height by at least 0.25 shoulder widths (tune), quickly (within 0.4 s; tune), and come down again | | Rising out of a tuck back to standing is not a jump: only above the standing height counts. |
+| **Steer** | -1 (left) .. +1 (right) | How far the middle of the hips is beside the neutral, the middle of the player's reach (below) | 0.15 of the full steer (tune) | Full steer at 0.5 shoulder widths (tune). |
+| **Tuck** | 0 (standing) .. 1 (full tuck) | How far the middle of the hips is below the standing height (below) | 0.15 shoulder widths (tune) | Full tuck at 0.5 shoulder widths (tune). |
+| **Jump** | an event | The hips and the shoulders rise by at least 0.25 shoulder widths over their lowest point of the last 0.5 s (tune), the hips above the standing height by at least 0.1 (tune) | | Standing up out of a tuck stops at the standing height: no jump. It counts at once, not on landing. |
 
-* **Why the midpoint of the knees for the steer.**
-  In a lunge the knee of the bent leg stays over its foot, and the hips move towards it, much more than the knee of the long leg follows; so the hips move away from the middle of the knees, whatever the distance to the camera, and without a home position that could drift.
-  If the play tests show that this is too weak, we add the shift of the hips from their standing position (kept in pixels, guideline 6.7).
-* **Why the longer thigh for the tuck.**
-  In a lunge only the leg under the hips bends; the other stays long.
-  In a tuck both bend, and their thighs come towards the camera, so both look shorter in the picture.
-  So the longer thigh shortens only in a tuck, and lunging hard never counts as tucking.
-  (The obvious measure, the drop of the hips, fails: a lunge drops the hips too, and every sharp turn would speed the skier up.)
-  The thighs are measured in shoulder widths, which stay the same in a tuck, so the tuck does not change when the player steps closer or back.
-  The unit tests hold all this as properties (section "Technical design").
-* **Body units**: everything is relative to the shoulder width and the player's own stance, so the control works the same near and far from the camera, for a child and for a parent.
+* **Why the hips, and why not the knees.**
+  The first pose logs (2026-12-05) showed the player steering by moving the whole body to the side, the knees with the hips, and going down wide: the hips between the knees barely moved, so the first measure (the hips against the middle of the knees) did not steer, and the thighs, which got shorter, read as a tuck for the rest of the run.
+  The camera also misses the knees often; the hips it sees whenever it sees the player.
+  The hips cannot go to the side nor down without the legs working, while the shoulders could just lean.
+* **The neutral of the steer** is the middle of the player's reach (as in Baugenossen): a reach grows within 1 s when the hips go beyond it, and else shrinks towards where the player stands (to 0.2 shoulder widths beyond it) over 10 s while they do not steer, and over 60 s while they steer (tune).
+  So the neutral follows where the player stands, but neither a held turn nor a slalom is taken for standing.
+* **The standing height** follows the hips upwards within about 1.5 s (the player stood up straighter; not during a jump) and downwards over 8 s, only while the hips are less than half of the full tuck below it (a child standing with soft knees; tune), so that a held tuck stays a tuck.
+  The usual rule of the guideline, "a position held longer than the slowest move is not a move", does not hold for the tuck: a tuck may be held for a whole open stretch on purpose.
+* **Stepping closer or back** changes the picture: when the shoulder width changes by more than 15 % (tune), the standing height is learnt anew at once, and no jump counts while it changes (the first pose logs counted a jump when the player walked towards the camera).
+* **Body units**: the distances are in shoulder widths, so the control works the same near and far from the camera, for a child and for a parent.
 * **Smoothing**: the 1€ filter on the key points (guideline 7), with speeds in body units.
   The skier's lean, crouch and hop follow the filtered signals, so the player sees the steer, the tuck and the jump exactly as the game reads them.
-* **Hysteresis**: the dead zones; the tuck starts at 0.06 and ends at 0.03 (tune).
-* **The standing heights** (for the jump) are kept in pixels, re-measured upwards at once (the player stood up straighter or came closer) and downwards only slowly, over about 10 s of steady standing (tune), never during a tuck.
-  The usual rule of the guideline, "a position held longer than the slowest move is not a move", does not hold for the tuck: a tuck may be held for a whole open stretch on purpose.
-* **When the knees are lost** (the player came too close, or a table is in the way): the skier goes straight on at the normal speed, the camera panel says "STEP BACK", and the game pauses after 2 s (5.5).
+* **When the hips are lost** (a short blink is held for 0.3 s): the skier goes straight on at the normal speed, the camera panel says "STEP BACK", and the game pauses after 2 s (5.5).
 
-### 5.4 Calibration at the start gate
+### 5.4 No calibration: the start gate
+
+**There is no calibration.** Children do not stand still for one (the first pose logs: the player lunged and swayed at once, and a calibration that waited for 1 s of standing still never came; Baugenossen dropped its calibration for the same reason).
+Everything is learnt on the fly from the first pose on: the neutral of the steer and the standing height (5.3).
+A short loss of the tracking keeps what was learnt; only nobody seen for 2 s starts anew (another player may step in).
+A player who starts in a tuck reads no tuck until they stand up once.
 
 The skier stands in the start gate.
-The camera panel shows the silhouette in the stance and one command word, in big letters:
+The camera panel shows the player and one command word, in big letters, only as a hint of where to stand (the stance is read anyway):
 
-* "STEP IN FRONT" (nobody seen), "STEP BACK" (the knees are not seen, or the head is too close to the top for a jump), "COME CLOSER" (the body is smaller than a third of the picture height; tune), "FEET WIDER" (the knees closer than one shoulder width; tune), "STAND STILL", "READY".
-* After 1 s of standing still in the stance (tune), the game takes **the player's own stance** (the spread of the knees), the length of the thighs and the standing heights.
-  Mrs. Ibex (or the local friend) counts "3, 2, 1", and the gate opens.
-* During the run, the stance adapts slowly to the player (tune), and "FEET WIDER" shows when the knees come much closer than at the start (below 60 % of the stance; tune).
+* "STEP IN FRONT" (nobody seen), "STEP BACK" (the hips are not seen, or the shoulders have less than 0.6 shoulder widths of room above them for a jump; tune), "COME CLOSER" (shoulders to hips smaller than 0.15 of the picture height; tune), "FEET WIDER" (only when the knees are seen, closer than one shoulder width; tune), "READY".
+* At "READY", Mrs. Ibex (or the local friend) counts "3, 2, 1", and the gate opens; the player may move all the while.
   *Why the player's own stance and not a fixed one:* children and adults stand differently wide; one fixed number would make the steering twitchy for some and stiff for others.
   We decide the exact rule in the stance experiment, with real players (order of work, step 2).
 * The first level of a session shows a short **practice** at the start gate: "Lunge left", "Lunge right", "Tuck", "Jump", each held until seen; it can be skipped with a hand on a button, and it is skipped on the next levels.
 
 ### 5.5 Pause
 
-* The game **pauses** when the player leaves the picture for 2 s, or the knees are lost for 2 s, and goes on with the calibration of 5.4 (without the practice) when the player is back.
+* The game **pauses** when the player leaves the picture for 2 s, or the hips are lost for 2 s, and goes on at the start gate of 5.4 (without the practice) when the player is back.
 * Both hands above the head for 1 s (tune) opens the pause menu (go on, back to the lift, quit), chosen with the hand cursor.
-  A jump does not open it: the hands must stay up while the shoulders stand still.
+  A jump does not open it: it is over before the second.
   The hands are otherwise free during a run and never read.
 
 ### 5.6 The screens: hand cursor and dwell
@@ -172,13 +174,20 @@ Always work too (guideline 1): left/right or A/D steer (held: full steer), down 
 
 ## 6. Skiing
 
-### 6.1 The view
+### 6.1 The view: 2.5D, behind the skier
 
-**Slanted top-down**: the camera looks down on the slope from above and a little from behind, so the trees, the rocks, the animals and the skier are seen from above and a bit from the front, each with its shadow.
-The slope runs from the top of the screen to the bottom, and scrolls upwards as the skier goes down; the skier is in the upper third of the screen, so the slope ahead fills the rest, with at least 3 s of skiing in view at top speed (tune).
-The view zooms out a little at speed, so the look-ahead grows with it.
-Speed shows as the spray of the snow, the trail of the skis, the wind lines in a tuck, and the trees rushing by.
-In the air, the skier's shadow stays on the snow, so the height of a jump is clear.
+**2.5D, as in the pseudo-3D racers of the arcades and the home computers** (OutRun, Lotus): the camera rides behind the skier and a little above her, and looks down the run to the horizon.
+The run is a band of snow that winds away into the distance, with its curves to the left and the right and its steeper and flatter parts; the trees, the rocks, the flags, the kickers and the animals are flat pictures standing on the snow, small in the distance and growing as they come closer.
+Leonie is seen from behind, in the lower third of the screen, a little smaller than the width of a stretch's free path, so the run ahead fills the rest; the mountain of the level (its landmark, its peaks, its sky) stands at the horizon and slides sideways in the curves.
+
+* **The look-ahead**: at least 3 s of skiing in view at top speed (tune), and every obstacle in view at least 2 s before the skier reaches it.
+  The far snow fades a little into the haze, never into a fog that hides what matters (see "Why" below).
+* **No blind crests**: a run may get flatter and steeper, but nothing stands just behind a crest, where it would pop up too late (the levels are checked for it; see the technical design).
+* **Speed** shows as the stripes of the snow (the groomer's lines) rushing towards the camera, the trees rushing by, the spray of the snow, the wind lines in a tuck, and the camera dropping a little lower and the view widening at top speed.
+* **Steering** shows as Leonie leaning and her skis turning, and the run sliding sideways under her; in a curve the horizon and the mountain slide the other way.
+* **In the air** Leonie rises on the screen and her shadow stays on the snow, so the height of a jump is clear.
+
+*Why 2.5D:* it feels like skiing down a mountain, the way a child sees a run from the skis, with the next trees coming at you; and it is cheap to draw (2D pictures scaled by the distance), so it runs on a school laptop beside the vision.
 *Why not the top-down view of Ski Leu as it was:* the skier went up the screen with a fog around her (a clear circle of 130 px), which hid the trees until it was too late.
 
 ### 6.2 Speed and turning
@@ -188,10 +197,12 @@ In the air, the skier's shadow stays on the snow, so the height of a jump is cle
 * **Turning**: the steer turns the skier's heading towards up to ±60° from the fall line (tune), at a rate that falls with the speed (fast skiers turn wider); a turn bleeds a little speed (carving).
   In a full tuck the turn rate is about two thirds (tune).
   The skier never goes uphill and never stops on her own; at the side of the run, the snow gets deep and soft, slows her down, and pushes her gently back.
+* **The curves of the run** (6.1) carry the skier gently outwards, as in a racing game, but never more than a steer of 0.5 can hold (tune): a child who leans into a curve stays on the run, and one who does not ends in the soft snow at the edge, not in a tree.
 
 ### 6.3 Obstacles and crashes
 
-* **Hits are forgiving**: every obstacle has a small round hit area at its foot (the trunk, not the branches); the skier's is her skis and boots.
+* **Hits are forgiving**: every obstacle has a narrow hit area at its foot (the trunk, not the branches), across the run and along it; the skier's is her skis and boots.
+  In the air, the skier passes over everything low (logs, small trees, rocks).
   Grazing a branch shakes snow off it, nothing more.
   *Why:* the pixel-perfect masks of Ski Leu counted a touch of a twig as a crash, which felt unfair.
 * **A crash**: the skier tumbles, a puff of snow, the animal or the snowman says "oops"; 2 s later (tune) she stands up just past the obstacle, at a low speed, with the way ahead clear.
@@ -338,11 +349,13 @@ Within Switzerland (Hoch-Ybrig, Davos, Zermatt), the little red train goes inste
 Two players ski side by side, **each in their half of the camera picture** (guideline 6.6: split the frame), each with their own skier, Leonie and Leo, on the same run.
 
 * The run is wider, and every stretch has room for two lines; the jumps are double.
+* **The screen is split** into a left and a right half, as the camera picture is: each half has its own 2.5D view behind its own skier (6.1), and each skier sees the other one on the run when she is near.
+  *Why not one view for both:* behind the slower skier the faster one shrinks into the distance, and behind the faster one the slower one falls off the screen.
 * The skiers never crash into each other: they pass through each other with a laugh.
 * The things picked up and the stars belong to both; a **double gate** (two pairs of flags side by side) rings a bigger bell when both pass it within a second, and both jumping off a double kicker together gives a bigger cheer, which invites skiing together.
 * The snow cloud follows the slower of the two, and both escape when both reach the bottom.
 * Each skier has her own training (section 9) and chooses on her own after a mountain; with the screens split, each player points at her own choice.
-* Each half of the camera picture is calibrated on its own (5.4); the game starts when both are ready, or one can start alone and the other drops in at the next level.
+* Each half of the camera picture has its own meter, which learns its player on its own (5.4); the game starts when both are ready, or one can start alone and the other drops in at the next level.
 
 (One player first; two players after the first play test.)
 
@@ -405,8 +418,8 @@ There are three abilities, one for each move of the body:
 * Readable from 2–3 m (guideline 20): calm, light snow; trees, rocks and animals with dark outlines and soft shadows on the white snow; the skier bright.
 * The HUD never covers the skier, nor the slope just below her (guideline 10.1).
 * **The player is always visible**: the camera panel during the runs; the dim, mirrored camera picture behind the screens, with the cursors on the hands.
-* Pictures: generative AI on SVG sketches (guideline 14), in one painted, picture-book style for the whole game, seen from the slanted top; a simple version drawn in code first, so the game is playable before the art exists.
-  Per mountain: the backdrop for the start, the lift and the welcome; its trees, its rocks and its landmark as seen from above; its animals walking and freezing; its local friend.
+* Pictures: generative AI on SVG sketches (guideline 14), in one painted, picture-book style for the whole game: the things on the run as flat pictures seen from the front and a little from above (as the skier sees them coming), the skier from behind; a simple version drawn in code first, so the game is playable before the art exists.
+  Per mountain: the backdrop for the start, the lift and the welcome; the horizon of its run (its landmark, its peaks and its sky, in layers that slide at different speeds); its trees and its rocks; its animals walking across and freezing; Leonie from behind, leaning to each side, tucked, in the air and tumbling; its local friend.
   We paint new pictures; we do not reuse the sprites of Ski Leu.
 * Sounds: CC0 or CC BY 4.0 from Freesound; music: MIDI rendered with FluidSynth (guideline 15), a short tune per leg of the tour in the spirit of its music.
 
@@ -414,13 +427,13 @@ There are three abilities, one for each move of the body:
 
 | In Ski Leu | In Ski Lioness | Why |
 |---|---|---|
-| Steering by bending a knee to about 120°, read from the hips, the knees and the ankles | Steering by a lateral lunge in a wide stance, read from the hips and the knees (5.3) | The bent knee was hard to hold; the ankles are mostly out of the picture of a laptop camera; the lunge is big and clear. |
+| Steering by bending a knee to about 120°, read from the hips, the knees and the ankles | Steering by moving the hips to the side in a wide stance (a lateral lunge), read as a joystick from the middle of the hips (5.3) | The bent knee was hard to hold; the ankles are mostly out of the picture of a laptop camera; the lunge is big and clear. |
 | Speed by lowering the wrists towards the ankles | Speed by the tuck (5.3) | Reaching down to the ankles bends the back; a tuck trains the legs and is what skiers do. |
 | No jumps | Real jumps over logs and off kickers (6.4) | A third move, the most fun one, which does not compete with the other two. |
 | One crash ends the game | A tumble, two seconds, and on (6.3) | Children should finish what they start (guideline 20: forgiving, never stuck). |
 | Five random levels in one forest, no progression | 21 real mountains around the world, chosen by the players, five levels each, with stars, stamps and flights (7) | A child can learn a level, has a reason to come back, and learns about the world on the way. |
 | A skier who never changes | Boosters on the slopes (6.6) and a skier trained in speed, turns or jumps (9) | Something to look forward to after every mountain, and a choice that is the player's own. |
-| Top-down, the skier going up the screen in a fog | Slanted top-down, the skier in the upper third, 3 s ahead in view (6.1) | The fog hid the danger. |
+| Top-down, the skier going up the screen in a fog | 2.5D behind the skier, as in the pseudo-3D racers, 3 s ahead in view (6.1) | The fog hid the danger; the view from behind feels like skiing. |
 | Pixel-perfect collision masks | Small round hit areas at the foot (6.3) | A touched twig is not a crash. |
 | MoveNet over TensorFlow, first person only | RTMO + RTMPose in C# on ONNX Runtime, the player picked by size and centre | Our shared, tested vision; robust against a parent in the background; two players. |
 | Keyboard only to quit and restart | Keyboard and mouse play the whole game | Development, accessibility, and when the camera fails. |
@@ -428,7 +441,7 @@ There are three abilities, one for each move of the body:
 
 ## 14. Safety and accessibility
 
-* **The setup**: the laptop at hip height, 2–2.5 m away (tune), seeing the player from the head to the knees with room above for a jump; about 2.5 m × 2 m of clear floor.
+* **The setup**: the laptop at hip height, 2–2.5 m away (tune), seeing the player from the shoulders to the hips at least, better to the knees, with room above the shoulders for a jump; about 2.5 m × 2 m of clear floor.
   The README shows the setup with a picture.
 * **Knees**: the tuck pays nothing beyond about halfway to horizontal thighs (5.2); the how-to screen says "knees over the toes, back straight" and "land on soft knees"; the jumps are small hops, at most one every 5 s; quiet mode switches them off.
 * **Socks slip**: the README and the how-to say "barefoot or in shoes, not in socks on a smooth floor", because the stance is wide, the lunges are quick, and there are jumps.
@@ -447,20 +460,24 @@ As in the guideline, unless said otherwise here.
 * **The camera** on Windows, macOS and Linux as in guideline 5 (CameraServerExtension on Windows, YCbCr on macOS, exposure priority off on Linux), 640x480.
 * **The vision** (guideline 6):
   * **RTMO-t** detects the bodies only when a player slot is empty or lost; **RTMPose-t** tracks each player every frame (about 13 ms per player).
-    We use 11 of the 17 key points: the nose, the eyes, the ears (the head, for the player picking and the distance), the shoulders, the hips and the knees.
+    We use 11 of the 17 key points: the nose, the eyes, the ears (the head, when seen, for where the player is), the shoulders, the hips and the knees.
     The ankles are never needed.
-    The knees are held for 0.3 s when they blink out (tune).
+    The hips are held for 0.3 s when they blink out (tune).
   * **YOLOX Body-Head-Hand** runs only while a screen with buttons shows, for the hand cursor (the centre of the hand box, never the wrist).
-  * The player is the person with a head and the largest body, penalized by the distance from the middle (guideline 6.6); with two players, the frame is split in halves.
+  * The player is the closest and most surely seen person: the largest shoulder width times the confidence of the shoulders and the hips, penalized a little by the distance from the middle (guideline 6.6); **no head needed** (the player stands close and the camera cuts the head off; requiring the head picked a person far in the background). Several people are often in the room: while tracking, RTMO looks again every 1.5 s (tune), and the tracker switches to a person at least 1.3 times as wide at the shoulders (tune); the stance meter starts over when the hips jump by more than 1.5 shoulder widths between two poses (another person). With two players, the frame is split in halves.
   * The 1€ filter on the key points, speeds in body units (guideline 7).
-* **`SkiStanceMeter.cs`** (Godot-free, `scenes/vision/core/`): from the key points of one player per frame to `Steer`, `Tuck`, the `Jumped` events, `Stance` (the player's own knee spread), `Status` (`Absent`, `KneesHidden`, `TooFar`, `TooClose`, `NoHeadroom`, `NarrowStance`, `Calibrating`, `Ready`) and `HandsUp`, as in 5.3–5.5.
+* **`SkiStanceMeter.cs`** (Godot-free, `scenes/vision/core/`): from the key points of one player per frame to `Steer`, `Tuck`, the `Jumped` events, the joystick (the middle of the hips, the neutral and the standing height, for the camera panel), `Status` (`Absent`, `HipsHidden`, `NoHeadroom`, `TooFar`, `NarrowStance`, `Ready`; only a hint, the stance is read anyway) and `HandsUp`, as in 5.3–5.5.
   The bridge `VisionService.cs` (autoload `Vision`) exposes them as plain getters (`GetSteer(p)`, `GetTuck(p)`, `GetStanceStatus(p)`, `GetHands()`, `GetKeypoints(p)`) and the jumps as queued events (`TakeEvents()`), and the game reads the vision only through it.
   A keyboard controller with the same methods replaces it with `--no-camera`; the fake vision of the tests replaces it in the end-to-end bot.
 * **The rules** are plain classes with `step(dt)` and no drawing (`scenes/run/rules/`): `SkiRun` (the skier's position, heading, speed and height from steer, tuck and jumps, scaled by the skier's abilities and the boosters; the stretches; hits, tumbles, gates, jumps, boosters, pick-ups; the snow cloud), `Abilities` (the steps of speed, turns and jumps, and what each step does, from `data/abilities.json`) and `Tour` (the levels done, the stars, the stamps, where the skiers are, when the tour is done), so that the bots play them headless.
+  The rules know the run as a track: the distance down the run (`z`) and the position across it (`x`, 0 in the middle of the run), never the screen; a curve of the run is only a number per stretch, which the rules feel as the outward push of 6.2.
   The rendering (`scenes/run/`) only draws what the rules say.
+* **The 2.5D view** (`scenes/run/view/`) is drawn as in the pseudo-3D racers, not with 3D meshes: the run is cut into segments of a few metres, each with its curve and its slope; every frame, the segments ahead of the camera (as far as the look-ahead) are projected onto the screen, the curves added up into the sideways shift and the slopes into the height, and drawn from the back to the front as bands of snow; the things on the run are 2D pictures (`Sprite2D`) at their segment, scaled by `1 / depth` and hidden behind a nearer crest.
+  *Why not real 3D* (a mesh with billboards): the pictures stay 2D and painted, as in all our games; it runs with GL Compatibility on weak laptops beside the vision; and the track coordinates of the rules map straight onto the segments.
+  A test scene draws a level from the data with the camera moved by the keys, to check the curves, the crests and the look-ahead.
   Game time everywhere (guideline 4.3).
-* **The mountains and their levels** are data: `data/mountains/<nn>_<id>.json` (the name, the country, the place on the map, the trees, the animals, the landmark, the snow, the lift, the local friend, the fun fact with its source, the souvenir), its difficulty (snowflakes) and the ability it likes, and its five levels (stretches: open snow, forest edge, forest, narrow passage, gate line, jump line, bumps, a field of hearts; each with its slope, width, density, animals, gates, jumps, boosters and a seed).
-  Parsed at start into typed classes and validated (unknown fields, references, a free path at least 2.5 skier widths wide through every stretch, room before every jump).
+* **The mountains and their levels** are data: `data/mountains/<nn>_<id>.json` (the name, the country, the place on the map, the trees, the animals, the landmark, the snow, the lift, the local friend, the fun fact with its source, the souvenir), its difficulty (snowflakes) and the ability it likes, and its five levels (stretches, each with its curve and its slope: open snow, forest edge, forest, narrow passage, gate line, jump line, bumps, a field of hearts; each with its slope, width, density, animals, gates, jumps, boosters and a seed).
+  Parsed at start into typed classes and validated (unknown fields, references, a free path at least 2.5 skier widths wide through every stretch, room before every jump, every obstacle in view at least 2 s ahead at top speed: no blind crests, no curve that hides it).
   The trees and the rocks are placed by a seeded generator, so a level is the same every time it is skied (a child can learn it).
 * **The flights**: `scenes/travel_map/` from Splash 'n' Splat, with the world map of 7.4.
 * **Translations** (guideline 11): **English and German first**, `translations/languages.json`, `messages.pot`, `de.po`; every text a whole sentence in `tr()` with named placeholders and `# TRANSLATORS:` comments with a length limit; the `.po` loaded by `Languages` without the fuzzy flags; `Grammar` for plural forms (`{count|gate|gates}`) and for addressing one or two skiers.
@@ -470,14 +487,14 @@ As in the guideline, unless said otherwise here.
   * The German is a draft (fuzzy) until a native speaker reviewed it in the game.
     More languages later, each one entry in `languages.json`; the languages of the mountains (Serbian, Bosnian, Greek, Arabic, Kazakh, Kyrgyz, Chinese, Japanese, Spanish) are good candidates.
 * **Tests** (guideline 12), written once the prototype plays (guideline 1):
-  * **Unit tests** (xUnit, `tests/SkiLioness.Tests/`, linking `scenes/vision/core/*.cs`): the stance meter on synthetic stances (stand, lunge left/right, tuck, tuck and lunge, jump, rise out of a tuck, step out, come back, hands up) and on CSV fixtures from consented recordings; the 1€ filter; the player picking.
-  * **Property-based tests** (CsCheck): steer stays in [-1, 1] and tuck in [0, 1] for any input, also garbage (NaN, teleports, missing knees); the signals do not depend on the distance to the camera nor on the position in the picture (body units); **a lunge that keeps the long thigh gives no tuck**; a symmetric tuck gives no steer; mirroring the pose negates the steer; **rising out of a tuck to standing is never a jump**; a jump is never counted twice.
+  * **Unit tests** (xUnit, `tests/SkiLioness.Tests/`, linking `scenes/vision/core/*.cs`): the stance meter on synthetic stances (stand, lunge left/right, tuck, tuck and lunge, jump, rise out of a tuck, step out, come back, hands up) and on short pieces of consented recordings (`tests/data/stance/*.jsonl.gz`, numbers only, in Git LFS); the 1€ filter; the player picking.
+  * **Property-based tests** (CsCheck): steer stays in [-1, 1] and tuck in [0, 1] for any input, also garbage (NaN, teleports, missing knees, missing hips); the signals do not depend on the distance to the camera (body units); a tuck straight down gives no steer; mirroring the pose negates the steer; **rising out of a tuck to standing is never a jump**; a jump is never counted twice.
   * **Headless Godot tests** (`tests/godot/`): `SkiRun` (speeds stay under the cap with every ability at 10 and every booster at once, a tumble always ends past the obstacle, every gate, jump and booster is reachable, a jump in the window always clears its log, the snow cloud never catches a skier who tucks on every open stretch), `Abilities` (each step only helps; the effects stay within their bounds), `Tour` (every mountain reachable from every other, a level opens after the one before, the tour is done exactly when every continent has a stamp), the mountains data (each level has a free path; every fact has a source), the text fit of every screen in English and German.
   * **The end-to-end bot** (`tests/godot/end2end/`, `--fixed-fps 60`, seeded): chooses the mountains in a random order and skis every level of each, and the free ride, through the fake vision (plausible steering towards the gaps, tucking on the open stretches, jumping at the marked jumps with a random latency, taking some boosters, some mistakes), takes every flight and every training with a random choice, chooses on every screen only through the fake hands and the dwell, switches between English and German, restarts the game halfway (once saves exist), and checks the contracts every frame: no text overflows, no GUI element overflows, the HUD never covers the skier, one cursor per hand, every text in the language of the game, and the rules (the skier on the run, speed within the cap, stars never decrease, a level always ends at the bottom, the abilities never decrease and stay within 1..10, a stamp comes exactly after the fifth level).
     Fails on any engine `ERROR`.
   * **Balance bots** (`dev/balance/`): skiers that always stand, always tuck, tuck where it is open (the careful one), never jump, and steer at random, each untrained, trained evenly, and trained in one ability only; they report the time of every level (target 1–3 min) and the stars, and check that an untrained skier who stands and never jumps reaches the bottom of every level, that "always tuck" is not faster than "careful" on the red and black levels, that each ability helps most on the mountains that like it, and that no single ability makes the others pointless.
   * **Test scenes per mechanic** (`scenes/tests/`): the stance meter with the live camera (the signals as bars and the jumps as flashes, for tuning), a stretch of trees, a jump line, the boosters, an animal crossing, the snow cloud, each drill of the training, a flight.
-* **Recording** (guideline 6.8): `--record` and `--replay` for the stance meter; recordings only with consent, of the children with their parents' consent; never committed.
+* **Recording** (guideline 6.8): `--record` and `--replay` for the stance meter; recordings only with consent, of the children with their parents' consent; whole recordings are never committed, only short pieces as test data (numbers only, no pictures).
 * **Development**: `dev/continuous_integration/precommit.py` (`--prototype` while prototyping), `dev/publish.py`, GitHub Actions for CI and the releases, Git LFS for every binary, `.gdignore` in every folder Godot must not import (guideline 2, 3, 16–18).
 * **Documents**: README (players and parents, with the setup picture), CONTRIBUTING (developers), this DESIGN (designers), THIRD_PARTY_NOTICES (licenses, Natural Earth included).
 
@@ -485,7 +502,7 @@ As in the guideline, unless said otherwise here.
 
 1. The skeleton of the repository (guideline 22, 1–4): layout, LFS, `project.godot`, the `.csproj`, `precommit.py --prototype`, CI.
 2. **The stance experiment**: the vision copied from Drunken Vikings, `SkiStanceMeter`, a test scene with the camera and bars for steer and tuck and flashes for the jumps; tune the numbers on adults and children (with consent), and decide how the player's own stance is measured and adapted (5.4). This decides whether the controls of section 5 hold.
-3. The first level at Hoch-Ybrig with shapes drawn in code: the slanted view, steering, tuck, jumps, trees, a tumble, gates, the bottom.
+3. The first level at Hoch-Ybrig with shapes drawn in code: the 2.5D view, steering, tuck, jumps, trees, a tumble, gates, the bottom.
 4. A play test with children; then the five levels of Hoch-Ybrig, the boosters, the lift, the stars, the snow cloud, the free ride.
 5. The world map, the flights, the passport and the training; then the other mountains, region by region, first with the common trees and animals.
 6. Tests, the fake vision, the bot and the contracts; then the translations (English, German); then the saves.
@@ -499,7 +516,7 @@ As in the guideline, unless said otherwise here.
 4. ~~**A seated variant**~~: decided, none.
 5. ~~**The flights**~~: decided, only watched (7.5).
 6. ~~**The order of the tour**~~: decided, the players choose the next mountain on the world map; five levels per mountain (7).
-7. ~~**The view**~~: decided, slanted top-down (6.1).
+7. ~~**The view**~~: decided, 2.5D behind the skier, as in the pseudo-3D racers (6.1); it replaced the slanted top-down view (2026-12-05).
 8. ~~**The stance width**~~: decided, the player's own, measured at the start gate; the exact rule comes from the stance experiment (5.4).
 9. ~~**Jumps**~~: decided, real jumps over logs and off kickers, with a quiet mode (6.4).
 10. ~~**German spelling**~~: decided, Swiss ("ss", no "ß").

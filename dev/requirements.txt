@@ -3,3 +3,4 @@
 # Add a tool here when a script of dev/ needs it, pinned to its version.
 black==24.10.0
 gdtoolkit==4.5.0
+matplotlib==3.10.9
