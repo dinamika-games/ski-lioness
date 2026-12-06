@@ -24,6 +24,9 @@ Usage::
     python dev/animals/make_strip.py ~/Downloads/chamois.gif chamois
     python dev/animals/make_strip.py ~/Downloads/raven.gif raven --kind bird
     python dev/animals/make_strip.py ~/Downloads/hare.gif hare --kind hopper
+
+Some GIFs come with clouds of snow around the animal (the rosella): with
+``--alone``, only the part which holds the middle of the frame is kept.
 """
 
 import argparse
@@ -70,6 +73,29 @@ def anchor(alpha: np.ndarray, kind: str) -> Tuple[float, float]:
     if kind == "hopper":
         return x, float("nan")
     return x, float(bottom)
+
+
+def alone(frame: Image.Image) -> Image.Image:
+    """Keep only the solid part which holds the point nearest the middle."""
+    pixels = np.array(frame)
+    solid = pixels[:, :, 3] > SOLID
+    ys, xs = np.nonzero(solid)
+    middle = np.array(solid.shape) / 2.0
+    nearest = np.argmin((ys - middle[0]) ** 2 + (xs - middle[1]) ** 2)
+    part = np.zeros_like(solid)
+    part[ys[nearest], xs[nearest]] = True
+    while True:
+        grown = part.copy()
+        grown[1:, :] |= part[:-1, :]
+        grown[:-1, :] |= part[1:, :]
+        grown[:, 1:] |= part[:, :-1]
+        grown[:, :-1] |= part[:, 1:]
+        grown &= solid
+        if (grown == part).all():
+            break
+        part = grown
+    pixels[~part] = 0
+    return Image.fromarray(pixels)
 
 
 def steady(frames: List[Image.Image], kind: str) -> List[Image.Image]:
@@ -138,6 +164,11 @@ def main() -> int:
         action="store_true",
         help="the animal skis along, seen from behind (scenes/run/view/buddies/)",
     )
+    parser.add_argument(
+        "--alone",
+        action="store_true",
+        help="drop whatever does not touch the animal (clouds of snow)",
+    )
     args = parser.parse_args()
 
     image = Image.open(args.gif)
@@ -145,6 +176,8 @@ def main() -> int:
     for k in range(image.n_frames):
         image.seek(k)
         frames.append(image.convert("RGBA"))
+    if args.alone:
+        frames = [alone(frame) for frame in frames]
     if len(frames) != FRAMES:
         # Spread the cycle over the frames the game plays: each of its frames
         # shows the frame of the GIF at the same share of the cycle.
