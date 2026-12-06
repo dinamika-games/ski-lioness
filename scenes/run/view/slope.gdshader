@@ -1,7 +1,8 @@
 // The snow of the run (DESIGN.md, 6.1), drawn by RoadView.
 //
 // The view draws everything through this shader. The sun carries its UV
-// around -OFFSET (-1..1 across its square, see RoadView._draw_sun). The strips of the slope
+// around -OFFSET (-1..1 across its square, see RoadView._draw_sun), a ring of
+// a booster around (0, -2 OFFSET) (see Drawings.booster_rings). The strips of the slope
 // carry the world in their UV: x the metres across from the middle of the
 // run, y the metres down the run, both plus OFFSET, so that the shader tells
 // them from the other pictures (whose UV stays within 0..1). Their vertex
@@ -191,8 +192,31 @@ vec4 sun_at(vec2 q) {
 	return vec4(color, clamp(alpha, 0.0, 1.0));
 }
 
+// The ring of a booster on the snow around the skier, on its square of -1..1
+// (the ring at 1/1.3 of it): it glows in its [param color], its lit arc
+// shows the [param share] of its time left, clockwise from behind the
+// skier, sparks run around it, and it blinks in its last seconds.
+vec4 ring_at(vec2 q, vec3 color, float share) {
+	float r = length(q) * 1.3;
+	float a = atan(q.x, -q.y);
+	float around = fract(a / 6.2831853 + 1.0);
+	float lit = 1.0 - smoothstep(share - 0.01, share + 0.01, around);
+	float band = exp(-pow((r - 1.0) / 0.07, 2.0));
+	float glow = exp(-abs(r - 1.0) * 7.0);
+	float inside = (1.0 - smoothstep(0.2, 1.0, r)) * 0.18;
+	float sparks = pow(0.5 + 0.5 * sin(a * 7.0 - time * 5.0), 12.0)
+		+ pow(0.5 + 0.5 * sin(a * 11.0 + time * 3.3 + 1.7), 16.0);
+	float blink = share < 0.17 ? 0.55 + 0.45 * sin(time * 14.0) : 1.0;
+	float strength = mix(0.22, 1.0, lit) * blink;
+	float alpha = (band * 0.85 + glow * 0.45 + sparks * band * 0.6) * strength + inside * lit;
+	vec3 tint = mix(color, vec3(1.0), clamp(band * 0.35 + sparks * band * 0.8, 0.0, 1.0));
+	return vec4(tint, clamp(alpha, 0.0, 1.0));
+}
+
 void fragment() {
-	if (UV.x < -OFFSET * 0.5) {
+	if (UV.y < -OFFSET * 1.5) {
+		COLOR = ring_at(UV + vec2(0.0, 2.0 * OFFSET), COLOR.rgb, COLOR.a);
+	} else if (UV.x < -OFFSET * 0.5) {
 		COLOR = sun_at(UV + vec2(OFFSET));
 	} else if (UV.x > OFFSET * 0.5) {
 		vec2 p = UV - vec2(OFFSET);

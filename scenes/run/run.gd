@@ -88,6 +88,8 @@ func _ready() -> void:
     _hud.set_anchors_preset(Control.PRESET_FULL_RECT)
     _hud.size = size
     _hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    # The heart is drawn from a picture, much smaller than the picture.
+    _hud.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     _hud.draw.connect(_draw_hud)
     add_child(_hud)
     _panel = CameraPanel.new()

@@ -14,6 +14,10 @@ extends RefCounted
 ## The free path is at least this wide on each side of its middle, in metres.
 const CORRIDOR_MIN := 1.6
 
+## A rock hits within this many metres across, by its size: the half of its
+## painted width (Trees.ROCK_WIDTH).
+const ROCK_RADIUS := 0.9
+
 ## The stretches of each kind of level: [kind of stretch, length in metres].
 const TEMPLATES := {
     Track.WARM_UP:
@@ -377,7 +381,7 @@ func _add_obstacle(z: float, x: float, narrow: bool) -> void:
     thing.solid = true
     if rock:
         thing.size = _rng.randf_range(0.7, 1.3)
-        thing.radius = 0.7 * thing.size
+        thing.radius = ROCK_RADIUS * thing.size
         thing.height = 0.9 * thing.size
     else:
         thing.what = _track.mountain.trees
@@ -404,7 +408,10 @@ func _near_kept(z: float, x: float) -> bool:
     return false
 
 
-## Trees beside the run, for the look of the forest; out of reach.
+## Trees (or rocks) beside the run, for the look of the forest. A skier
+## who leaves the run crashes into them as into any other (2026-12-06: a
+## painted rock reached into the deep snow beside the run, and she skied
+## through it).
 func _place_decor() -> void:
     if _track.mountain.backdrop == "indoor":
         return
@@ -426,6 +433,13 @@ func _place_decor() -> void:
                 )
                 thing.what = _track.mountain.trees
                 thing.size = _rng.randf_range(0.9, 1.4)
+                thing.solid = true
+                if none:
+                    thing.radius = ROCK_RADIUS * thing.size
+                    thing.height = 0.9 * thing.size
+                else:
+                    thing.radius = 0.45
+                    thing.height = 6.0
                 _track.add(thing)
         z += 7.0
 

@@ -32,6 +32,9 @@ const BOOSTER_COLORS := {
 ## The painted animals: a strip of the frames of a walk (or a wing beat),
 ## facing right, by the id of the animal (see [method _animal_strip]).
 const ANIMAL_FRAMES := 12
+
+## The UV of a booster ring lies around (0, -2 RING_OFFSET) (slope.gdshader).
+const RING_OFFSET := 2000.0
 const ANIMAL_FRAME_SECONDS := 0.09
 
 ## Every painted buddy stands as tall as the skier, in metres (her model from
@@ -45,6 +48,9 @@ static var fog := 0.0
 
 ## The seconds of the game, for what bobs and flaps.
 static var clock := 0.0
+
+static var _shadow_texture: Texture2D = null
+static var _heart_texture: Texture2D = null
 
 static var _animal_strips := {}
 static var _buddy_strips := {}
@@ -62,7 +68,37 @@ static func c(color: Color) -> Color:
 
 
 static func shadow(canvas: CanvasItem, base: Vector2, s: float, width: float) -> void:
-    ellipse(canvas, base, Vector2(width * 0.5 * s, width * 0.12 * s), Color(0.2, 0.3, 0.45, 0.22))
+    var radii := Vector2(width * 0.5 * s, width * 0.12 * s)
+    if radii.x < 0.5:
+        return
+    # The picture is a little larger than the ellipse, for the soft edge.
+    var half := radii * 1.25
+    canvas.draw_texture_rect(
+        _shadow_picture(), Rect2(base - half, half * 2.0), false, Color(1, 1, 1, 1.0 - fog)
+    )
+
+
+## The soft shadow, made once: blue, as shadows on snow are, soft at its edge
+## and darker in the middle, where the thing touches the snow. (Painting it
+## in the slope shader for every shadow cost about two frames a second.)
+static func _shadow_picture() -> Texture2D:
+    if _shadow_texture != null:
+        return _shadow_texture
+    var width := 128
+    var height := 64
+    var image := Image.create(width, height, false, Image.FORMAT_RGBA8)
+    for y in height:
+        for x in width:
+            var q := Vector2((x + 0.5) / width * 2.0 - 1.0, (y + 0.5) / height * 2.0 - 1.0)
+            var r := q.length() / 0.8
+            var soft := 1.0 - smoothstep(0.55, 1.2, r)
+            var contact := exp(-r * r * 3.0)
+            var tint := Color(0.16, 0.24, 0.46).lerp(Color(0.08, 0.12, 0.28), contact)
+            tint.a = clampf(soft * 0.5 + contact * 0.35, 0.0, 1.0)
+            image.set_pixel(x, y, tint)
+    image.generate_mipmaps()
+    _shadow_texture = ImageTexture.create_from_image(image)
+    return _shadow_texture
 
 
 static func ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color: Color) -> void:
@@ -434,17 +470,57 @@ static func heart(canvas: CanvasItem, base: Vector2, s: float) -> void:
     heart_shape(canvas, center, 0.45 * s)
 
 
+## A heart of [param r] (about its half width), from its picture, which is
+## made once with smooth edges (a polygon was jagged).
 static func heart_shape(canvas: CanvasItem, center: Vector2, r: float) -> void:
-    var points := PackedVector2Array()
-    for k in 24:
-        var t := TAU * k / 24.0
-        var hx := 16.0 * pow(sin(t), 3)
-        var hy := 13.0 * cos(t) - 5.0 * cos(2 * t) - 2.0 * cos(3 * t) - cos(4 * t)
-        points.append(center + Vector2(hx, -hy) * r / 16.0)
-    canvas.draw_colored_polygon(points, c(Color("b8682a")))
-    var closed := points.duplicate()
-    closed.append(points[0])
-    canvas.draw_polyline(closed, c(SNOW), maxf(1.0, r * 0.12))
+    var half := Vector2(r, r) * 1.3
+    canvas.draw_texture_rect(
+        _heart_picture(), Rect2(center - half, half * 2.0), false, Color.WHITE.lerp(haze, fog)
+    )
+
+
+## The heart: brown with a soft shine at the top left and a white rim,
+## sampled four times a pixel for smooth edges, with mipmaps for the
+## distance.
+static func _heart_picture() -> Texture2D:
+    if _heart_texture != null:
+        return _heart_texture
+    var side := 128
+    var image := Image.create(side, side, false, Image.FORMAT_RGBA8)
+    var brown := Color("b8682a")
+    var shine := Color("e8a060")
+    for py in side:
+        for px in side:
+            var sum := Color(0, 0, 0, 0)
+            for sy in 2:
+                for sx in 2:
+                    # The heart (x² + y² - 1)³ = x² y³ spans about -1.14..1.14
+                    # across and -1..1.25 up.
+                    var x := ((px + (sx + 0.5) / 2.0) / side - 0.5) * 2.6
+                    var y := (0.5 - (py + (sy + 0.5) / 2.0) / side) * 2.6 + 0.12
+                    var color := Color(0, 0, 0, 0)
+                    if _in_heart(x, y, 0.86):
+                        var glow := clampf(
+                            1.0 - Vector2(x + 0.45, y - 0.5).length() / 0.9, 0.0, 1.0
+                        )
+                        color = brown.lerp(shine, glow * 0.6)
+                    elif _in_heart(x, y, 1.0):
+                        color = SNOW
+                    sum += Color(color.r * color.a, color.g * color.a, color.b * color.a, color.a)
+            if sum.a > 0.0:
+                image.set_pixel(
+                    px, py, Color(sum.r / sum.a, sum.g / sum.a, sum.b / sum.a, sum.a / 4.0)
+                )
+    image.generate_mipmaps()
+    _heart_texture = ImageTexture.create_from_image(image)
+    return _heart_texture
+
+
+static func _in_heart(x: float, y: float, scale: float) -> bool:
+    var u := x / scale
+    var v := y / scale
+    var a := u * u + v * v - 1.0
+    return a * a * a - u * u * v * v * v <= 0.0
 
 
 static func hidden(canvas: CanvasItem, base: Vector2, s: float) -> void:
@@ -868,8 +944,12 @@ static func skier(
             )
 
 
-## The rings of the boosters around the skier's feet, each shrinking as it
-## runs out (DESIGN.md, 6.6).
+## The boosters which run, as glowing rings on the snow around the skier at
+## [param base], one per booster, the outer ones for the later ones: the
+## slope shader paints each from the UV of its square (around
+## (0, -2 RING_OFFSET), -1..1 across it), with its colour in the vertex colour
+## and the share of its time left in the alpha (see slope.gdshader). Only the
+## run draws them, through that shader.
 static func booster_rings(
     canvas: CanvasItem, base: Vector2, s: float, boosters: Dictionary, seconds: float
 ) -> void:
@@ -877,11 +957,14 @@ static func booster_rings(
     for kind: String in boosters.keys():
         var share := clampf(float(boosters[kind]) / seconds, 0.0, 1.0)
         var color: Color = BOOSTER_COLORS.get(kind, Color.WHITE)
-        var radius := (0.75 + 0.14 * ring) * s
+        color.a = share
+        var radius := (0.8 + 0.22 * ring) * s
+        # The square reaches beyond the ring, for its glow.
+        var half := Vector2(radius, radius * 0.32) * 1.3
         var points := PackedVector2Array()
-        var steps := maxi(2, int(40 * share))
-        for k in steps + 1:
-            var angle := -PI / 2.0 + TAU * share * k / steps
-            points.append(base + Vector2(cos(angle) * radius, sin(angle) * radius * 0.3))
-        canvas.draw_polyline(points, color, maxf(2.0, 0.06 * s))
+        var uvs := PackedVector2Array()
+        for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+            points.append(base + corner * half)
+            uvs.append(corner + Vector2(0.0, -2.0 * RING_OFFSET))
+        canvas.draw_polygon(points, PackedColorArray([color]), uvs)
         ring += 1

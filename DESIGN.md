@@ -84,6 +84,7 @@ The start screen asks how many ski (one, or two side by side; section 8) and wha
 * **World tour** (the main mode): the players choose a mountain on the world map, fly there, and ski its five levels (section 7), with the story of every mountain, things to find, jumps, boosters and stars; after the fifth level they train (section 9) and choose the next mountain.
 * **Free ride** (for the smaller children): a wide, gentle run on any mountain the players have been to, with few trees, small jumps, plenty of boosters and things to find, and nothing to lose.
   Gingerbread hearts lie in the snow; ski over them to pick them up.
+  A heart is drawn from a smooth picture made once (`Drawings.heart_shape`), not as a polygon, which was jagged.
   At the bottom, the lift takes them up again, as long as they like.
   The training of the skier counts here too, but nothing is trained or won.
 
@@ -192,6 +193,7 @@ Leonie is seen from behind, in the lower third of the screen, a little smaller t
 * **Speed** shows as the stripes of the snow (the groomer's lines) rushing towards the camera, the trees rushing by, the spray of the snow, the wind lines in a tuck, and the camera dropping a little lower and the view widening at top speed.
 * **Steering** shows as Leonie leaning and her skis turning, and the run sliding sideways under her; in a curve the horizon and the mountain slide the other way.
 * **In the air** Leonie rises on the screen and her shadow stays on the snow, so the height of a jump is clear.
+* **Shadows** of everything on the snow (the skier, the buddies, the animals, the trees, the rocks, the hearts) are one soft blue shadow, darker where the thing touches the snow, made once as a picture and drawn stretched (`Drawings.shadow`); painting it in the slope shader for every shadow cost about two frames a second (2026-12-06).
 * **The snow** (2026-12-06) is painted by a shader (`scenes/run/view/slope.gdshader`) from the world position of every pixel: skied snow on the piste, bumpy here and scraped to ice there, crossed by old tracks that come and go; drifts and wind ridges in the deep snow, in blue shade; a berm and a clear blue line at the edge of the run (the players must always see it); glitter near the skier; lit by the sun of the backdrop. Nothing regular: a corduroy of the groomer looked like a pattern, not like snow.
   The noise comes from tiling textures made once at the start: computing it per pixel took the game from 30 to 13 frames a second on Intel HD graphics; with the textures it costs about 3.
 * **The air** (`sky_fx.gdshader`): falling snow, thick on powder mountains and none indoors, rushing past faster at speed and drifting with the curves; the glare of the sun; a soft vignette.
@@ -223,6 +225,7 @@ Leonie is seen from behind, in the lower third of the screen, a little smaller t
 
 * **Hits are forgiving**: every obstacle has a narrow hit area at its foot (the trunk, not the branches), across the run and along it; the skier's is her skis and boots.
   In the air, the skier passes over everything low (logs, small trees, rocks).
+  A rock hits across the half of its painted width, and the rocks and trees beside the run hit too, when she leaves the run (2026-12-06: she skied through the rocks beside the run on the mountains without trees).
   Grazing a branch shakes snow off it, nothing more.
   *Why:* the pixel-perfect masks of Ski Leu counted a touch of a twig as a crash, which felt unfair.
 * **A crash**: the skier tumbles, a puff of snow, the animal or the snowman says "oops"; 2 s later (tune) she stands up just past the obstacle, at a low speed, with the way ahead clear.
@@ -266,7 +269,7 @@ Every mountain has a little story, told by its local friend: something the anima
 ### 6.6 Boosters
 
 Boosters float above the snow in shimmering bubbles; the skier picks one up by skiing through it.
-Each lasts about 12 s (tune), shown as a coloured ring around the skier that shrinks as it runs out (no text, no timer on the HUD); a second booster of the same kind starts it again, boosters of different kinds add up.
+Each lasts about 12 s (tune), shown as a glowing ring in its colour on the snow around the skier (painted in `slope.gdshader`): its lit arc shrinks as it runs out, sparks run around it, and it blinks in its last two seconds (no text, no timer on the HUD); a second booster of the same kind starts it again, boosters of different kinds add up.
 
 | Booster | Looks like | Does | Helps |
 |---|---|---|---|
