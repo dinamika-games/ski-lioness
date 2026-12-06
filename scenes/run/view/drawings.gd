@@ -42,6 +42,7 @@ static var fog := 0.0
 static var clock := 0.0
 
 static var _animal_strips := {}
+static var _buddy_strips := {}
 
 
 static func c(color: Color) -> Color:
@@ -629,10 +630,46 @@ static func animal(
 ## The strip of the painted animal [param id], or null while it is not
 ## painted yet.
 static func _animal_strip(id: String) -> Texture2D:
-    if not _animal_strips.has(id):
-        var path := "res://scenes/run/view/animals/%s.png" % id
-        _animal_strips[id] = load(path) if ResourceLoader.exists(path) else null
-    return _animal_strips[id]
+    return _strip(_animal_strips, "animals", id)
+
+
+static func _strip(cache: Dictionary, folder: String, id: String) -> Texture2D:
+    if not cache.has(id):
+        var path := "res://scenes/run/view/%s/%s.png" % [folder, id]
+        cache[id] = load(path) if ResourceLoader.exists(path) else null
+    return cache[id]
+
+
+## A painted buddy, seen from behind on its skis with the yellow scarf: it
+## sways (the strip), leans into the turns and looks towards the skier.
+static func _painted_buddy(
+    canvas: CanvasItem,
+    base: Vector2,
+    s: float,
+    strip: Texture2D,
+    id: String,
+    lean: float,
+    air: float,
+    facing: float
+) -> void:
+    var frame_size := Vector2(strip.get_width() / float(ANIMAL_FRAMES), strip.get_height())
+    var flies := AnimalLooks.flies(id)
+    var tall := maxf(maxf(AnimalLooks.length(id) * 1.1, AnimalLooks.height(id) * 1.9), 0.95)
+    var lift := air
+    if flies:
+        tall = AnimalLooks.length(id) * 2.0 * frame_size.y / frame_size.x
+        lift = 3.2 - air
+    var size := Vector2(tall * frame_size.x / frame_size.y, tall) * s
+    shadow(canvas, base, s, size.x / s * 0.6)
+    var frame := int(clock / ANIMAL_FRAME_SECONDS) % ANIMAL_FRAMES
+    var region := Rect2(Vector2(frame * frame_size.x, 0.0), frame_size)
+    var tint := Color.WHITE.lerp(haze, fog)
+    var mirror := Vector2(signf(facing + 0.001), 1.0)
+    canvas.draw_set_transform(base + Vector2(0.0, -lift * s), lean * 0.3, mirror)
+    canvas.draw_texture_rect_region(
+        strip, Rect2(Vector2(-size.x * 0.5, -size.y), size), region, tint
+    )
+    canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 static func _painted_animal(
@@ -681,6 +718,10 @@ static func buddy(
     waving: bool,
     facing: float
 ) -> void:
+    var strip := _strip(_buddy_strips, "buddies", id)
+    if strip != null:
+        _painted_buddy(canvas, base, s, strip, id, lean, air, facing)
+        return
     if AnimalLooks.flies(id):
         animal(canvas, base + Vector2(0, -(air - 3.2)) * s, s, id, facing, true)
         return

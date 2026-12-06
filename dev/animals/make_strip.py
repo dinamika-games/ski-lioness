@@ -11,7 +11,13 @@ steadies every frame before it cuts the strip:
 * a walker keeps its feet on one line, and its body (the upper part, without
   the swinging legs) at one place across;
 * a bird keeps the tip of its beak at one place (only the wings beat);
+* a bird seen from behind keeps the top of its head at one place;
 * a hopper keeps its body at one place across, but hops up and down.
+
+A buddy (an animal which skis along, seen from behind; ``--buddy``) is
+steadied as a walker: its body stays calm and its skis swing under it.
+(Keeping the skis in place instead let the body slide over them by up to a
+third of its width, like rubber.)
 
 Usage::
 
@@ -31,6 +37,9 @@ from PIL import Image
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 OUT_DIR = REPO_ROOT / "scenes" / "run" / "view" / "animals"
 
+#: The buddies (the animals skiing along, seen from behind) go here.
+BUDDY_DIR = REPO_ROOT / "scenes" / "run" / "view" / "buddies"
+
 #: The game expects this many frames (``Drawings.ANIMAL_FRAMES``).
 FRAMES = 12
 
@@ -43,6 +52,13 @@ def anchor(alpha: np.ndarray, kind: str) -> Tuple[float, float]:
     ys, xs = np.nonzero(alpha)
     top, bottom = ys.min(), ys.max()
     left, right = xs.min(), xs.max()
+    if kind == "bird_behind":
+        # A bird seen from behind spreads its wings to both sides: keep the
+        # top of its head, in the middle third, in place.
+        middle = (xs >= left + (right - left) / 3) & (xs <= right - (right - left) / 3)
+        head_top = ys[middle].min()
+        crown = middle & (ys <= head_top + 0.1 * (bottom - top))
+        return float(xs[crown].mean()), float(head_top)
     if kind == "bird":
         # The tip of the beak: the front of the bird. (The front quarter
         # held the tips of the wings in some frames of the condor.)
@@ -111,7 +127,17 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("gif", type=pathlib.Path, help="the animated GIF")
     parser.add_argument("id", help="the id of the animal, as in data/mountains/*.json")
-    parser.add_argument("--kind", choices=["walker", "bird", "hopper"], default="walker")
+    parser.add_argument(
+        "--kind",
+        choices=["walker", "bird", "bird_behind", "hopper"],
+        default="walker",
+        help="how to steady the frames",
+    )
+    parser.add_argument(
+        "--buddy",
+        action="store_true",
+        help="the animal skis along, seen from behind (scenes/run/view/buddies/)",
+    )
     args = parser.parse_args()
 
     image = Image.open(args.gif)
@@ -129,8 +155,9 @@ def main() -> int:
     frames = steady(frames, args.kind)
     after = wobble(frames, args.kind)
     sheet = strip(frames)
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    target = OUT_DIR / f"{args.id}.png"
+    out_dir = BUDDY_DIR if args.buddy else OUT_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / f"{args.id}.png"
     sheet.save(target)
     print(
         f"{target.relative_to(REPO_ROOT)}: {sheet.width // FRAMES}x{sheet.height} a frame; "

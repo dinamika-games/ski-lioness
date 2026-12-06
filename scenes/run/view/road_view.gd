@@ -540,15 +540,20 @@ func _draw_item(
             )
     elif item is Buddy:
         var buddy: Buddy = item
-        Drawings.buddy(
-            self,
-            Vector2(middle + buddy.x * scale, y),
-            scale,
-            buddy.what,
-            buddy.lean,
-            buddy.height,
-            buddy.waving,
-            -buddy.side
+        (
+            Drawings
+            . buddy(
+                self,
+                Vector2(middle + buddy.x * scale, y),
+                scale,
+                buddy.what,
+                buddy.lean,
+                buddy.height,
+                buddy.waving,
+                # It looks towards the skier (its side is not always where it is
+                # while it catches up or leaves).
+                signf(runs[me].x - buddy.x + 0.001)
+            )
         )
     else:
         var point: Vector2 = item
