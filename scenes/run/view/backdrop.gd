@@ -10,8 +10,16 @@ extends RefCounted
 ## Draw the backdrop over the [param area], with the horizon at
 ## [param horizon] (in pixels from the top of the area) and the layers slid by
 ## [param shift] pixels.
+##
+## A [param sun] callable(center: Vector2, radius: float) draws the sun in its
+## place (the run paints it in its shader); without, it is a plain disc.
 static func draw(
-    canvas: CanvasItem, area: Rect2, horizon: float, mountain: Mountain, shift: float
+    canvas: CanvasItem,
+    area: Rect2,
+    horizon: float,
+    mountain: Mountain,
+    shift: float,
+    sun := Callable()
 ) -> void:
     var sky := mountain.sky if mountain != null else Color("8fc4ec")
     var backdrop := mountain.backdrop if mountain != null else "round_peak"
@@ -30,11 +38,14 @@ static func draw(
         )
     var number := mountain.number if mountain != null else 1
     # The sun.
-    canvas.draw_circle(
-        Vector2(area.position.x + area.size.x * 0.82, area.position.y + horizon * 0.25),
-        area.size.y * 0.04,
-        Color(1.0, 0.98, 0.85, 0.9)
+    var sun_center := Vector2(
+        area.position.x + area.size.x * 0.82, area.position.y + horizon * 0.25
     )
+    var sun_radius := area.size.y * 0.04
+    if sun.is_valid():
+        sun.call(sun_center, sun_radius)
+    else:
+        canvas.draw_circle(sun_center, sun_radius, Color(1.0, 0.98, 0.85, 0.9))
     var far := Color("8aa0c0").lerp(sky, 0.35)
     _ridge(canvas, area, horizon, shift * 0.25, area.size.y * 0.16, number, far, 7)
     _landmark(canvas, area, horizon, shift * 0.25, backdrop, sky)

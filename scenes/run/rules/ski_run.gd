@@ -95,6 +95,9 @@ const STUMBLE_KEEP := 0.5
 const TUMBLE_SECONDS := 2.0
 const RESTART_SPEED := 4.0
 
+## A stumble over a log lasts this long.
+const STUMBLE_SECONDS := 0.8
+
 ## After this many crashes within this many seconds, the next stretch gets
 ## wider gaps (without saying so).
 const EASE_CRASHES := 3
@@ -160,6 +163,9 @@ var time := 0.0
 
 var tumbling := 0.0
 var stumbling := 0.0
+
+## The side she falls to in a tumble, away from what she hit: -1 left, 1 right.
+var tumble_side := 1.0
 var finished := false
 var finish_time := 0.0
 
@@ -432,7 +438,7 @@ func _miss_jump(thing: RunThing) -> void:
     _jumps_done[thing] = false
     jumps_missed += 1
     if thing.kind == RunThing.Kind.LOG and not airborne():
-        stumbling = 0.8
+        stumbling = STUMBLE_SECONDS
         speed *= STUMBLE_KEEP
         events.append(STUMBLED)
 
@@ -474,6 +480,7 @@ func _hit(thing: RunThing) -> void:
     crashes += 1
     events.append(CRASHED)
     tumbling = TUMBLE_SECONDS
+    tumble_side = 1.0 if x >= thing.x else -1.0
     speed = 0.0
     height = 0.0
     lift = 0.0

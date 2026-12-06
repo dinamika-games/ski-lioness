@@ -57,10 +57,10 @@ static func c(color: Color) -> Color:
 
 
 static func shadow(canvas: CanvasItem, base: Vector2, s: float, width: float) -> void:
-    _ellipse(canvas, base, Vector2(width * 0.5 * s, width * 0.12 * s), Color(0.2, 0.3, 0.45, 0.22))
+    ellipse(canvas, base, Vector2(width * 0.5 * s, width * 0.12 * s), Color(0.2, 0.3, 0.45, 0.22))
 
 
-static func _ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color: Color) -> void:
+static func ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color: Color) -> void:
     if radii.x < 0.5 or radii.y < 0.3:
         return
     var points := PackedVector2Array()
@@ -74,7 +74,7 @@ static func _triangle(canvas: CanvasItem, a: Vector2, b: Vector2, d: Vector2, co
     canvas.draw_colored_polygon(PackedVector2Array([a, b, d]), color)
 
 
-static func _outline(canvas: CanvasItem, points: PackedVector2Array, s: float) -> void:
+static func outline(canvas: CanvasItem, points: PackedVector2Array, s: float) -> void:
     if s < 6.0:
         return
     var closed := points.duplicate()
@@ -82,126 +82,12 @@ static func _outline(canvas: CanvasItem, points: PackedVector2Array, s: float) -
     canvas.draw_polyline(closed, c(OUTLINE), maxf(1.0, s * 0.035))
 
 
-## A tree of the [param kind] (see [constant Mountain.TREES]).
-static func tree(canvas: CanvasItem, base: Vector2, s: float, kind: String, size: float) -> void:
+## A rock; a painted one shows its picture number [param variant] (as
+## [method tree]).
+static func rock(canvas: CanvasItem, base: Vector2, s: float, size: float, variant := 0) -> void:
     var k := s * size
-    shadow(canvas, base, k, 2.4)
-    match kind:
-        "spruce", "fir", "larch":
-            var green := Color("2f5a3a")
-            var slim := 1.0
-            if kind == "fir":
-                green = Color("2a4a50")
-            elif kind == "larch":
-                green = Color("8a8a4a")
-                slim = 0.8
-            _conifer(canvas, base, k, green, slim)
-        "pine":
-            _trunk(canvas, base, k, 0.3, 2.6, Color("6a4a32"))
-            for blob: Vector3 in [
-                Vector3(-0.8, 3.2, 1.1), Vector3(0.8, 3.4, 1.0), Vector3(0, 4.2, 1.2)
-            ]:
-                _blob(canvas, base, k, blob, Color("356a3e"))
-        "cedar":
-            _trunk(canvas, base, k, 0.4, 2.2, Color("6a4a32"))
-            for layer: Vector3 in [
-                Vector3(0, 1.6, 2.4), Vector3(0, 2.6, 2.0), Vector3(0, 3.5, 1.4)
-            ]:
-                var center := base + Vector2(layer.x, -layer.y) * k
-                _ellipse(canvas, center, Vector2(layer.z, 0.42) * k, c(Color("3a5a2a")))
-                _ellipse(
-                    canvas, center - Vector2(0, 0.18 * k), Vector2(layer.z * 0.85, 0.2) * k, c(SNOW)
-                )
-        "juniper":
-            for blob: Vector3 in [
-                Vector3(-0.6, 0.6, 0.7), Vector3(0.5, 0.7, 0.8), Vector3(0, 1.1, 0.7)
-            ]:
-                _blob(canvas, base, k, blob, Color("4a6a4a"))
-        "birch":
-            _trunk(canvas, base, k, 0.22, 4.6, Color("f0ece4"))
-            for mark in 5:
-                var y := -0.6 - mark * 0.8
-                canvas.draw_rect(
-                    Rect2(base + Vector2(-0.11, y) * k, Vector2(0.14, 0.1) * k), c(OUTLINE)
-                )
-            _ellipse(
-                canvas,
-                base + Vector2(0, -4.4) * k,
-                Vector2(1.3, 1.7) * k,
-                c(Color(0.55, 0.42, 0.5, 0.55))
-            )
-        "snow_gum":
-            var trunk := PackedVector2Array()
-            for p: Vector2 in [
-                Vector2(-0.2, 0), Vector2(0.3, -1.2), Vector2(-0.1, -2.4), Vector2(0.4, -3.4)
-            ]:
-                trunk.append(base + p * k)
-            canvas.draw_polyline(trunk, c(Color("e8dccf")), maxf(1.0, 0.35 * k))
-            for blob: Vector3 in [
-                Vector3(-0.7, 3.6, 0.9), Vector3(0.9, 3.8, 0.9), Vector3(0.2, 4.4, 1.0)
-            ]:
-                _blob(canvas, base, k, blob, Color("7a8a5a"))
-        "lenga":
-            _trunk(canvas, base, k, 0.3, 2.4, Color("5a3a2a"))
-            for blob: Vector3 in [
-                Vector3(-0.8, 3.0, 1.1), Vector3(0.8, 3.1, 1.1), Vector3(0, 3.9, 1.2)
-            ]:
-                _blob(canvas, base, k, blob, Color("8a4a3a"))
-        _:
-            _conifer(canvas, base, k, Color("2f5a3a"), 1.0)
-
-
-static func _trunk(
-    canvas: CanvasItem, base: Vector2, k: float, width: float, height: float, color: Color
-) -> void:
-    canvas.draw_rect(
-        Rect2(base + Vector2(-width * 0.5, -height) * k, Vector2(width, height) * k), c(color)
-    )
-
-
-## A round crown, with snow on its top: [x, height, radius].
-static func _blob(canvas: CanvasItem, base: Vector2, k: float, blob: Vector3, color: Color) -> void:
-    var center := base + Vector2(blob.x, -blob.y) * k
-    canvas.draw_circle(center, blob.z * k, c(color.darkened(0.25)))
-    canvas.draw_circle(center + Vector2(0, 0.06) * k, blob.z * 0.92 * k, c(color))
-    canvas.draw_circle(center + Vector2(0, -blob.z * 0.55) * k, blob.z * 0.5 * k, c(SNOW))
-
-
-static func _conifer(
-    canvas: CanvasItem, base: Vector2, k: float, green: Color, slim: float
-) -> void:
-    _trunk(canvas, base, k, 0.32, 1.0, Color("5a3a28"))
-    var tiers := 4
-    for tier in tiers:
-        var bottom := 0.7 + tier * 1.25
-        var top := bottom + 2.4
-        var half := (1.6 - tier * 0.32) * slim
-        var left := base + Vector2(-half, -bottom) * k
-        var right := base + Vector2(half, -bottom) * k
-        var apex := base + Vector2(0, -top) * k
-        var points := PackedVector2Array([left, right, apex])
-        canvas.draw_colored_polygon(points, c(green))
-        _outline(canvas, points, k)
-        # Snow on the tips of the branches.
-        var lift := Vector2(0, -0.32) * k
-        canvas.draw_colored_polygon(
-            PackedVector2Array(
-                [
-                    left + lift * 0.3,
-                    base + Vector2(0, -bottom - 0.45) * k,
-                    right + lift * 0.3,
-                    right,
-                    left
-                ]
-            ),
-            c(SNOW)
-        )
-    var tip := base + Vector2(0, -(0.7 + (tiers - 1) * 1.25 + 2.4)) * k
-    canvas.draw_circle(tip + Vector2(0, 0.25) * k, 0.25 * k, c(SNOW))
-
-
-static func rock(canvas: CanvasItem, base: Vector2, s: float, size: float) -> void:
-    var k := s * size
+    if Trees.painted_rock(canvas, base, k, variant):
+        return
     shadow(canvas, base, k, 1.8)
     var points := PackedVector2Array(
         [
@@ -214,7 +100,7 @@ static func rock(canvas: CanvasItem, base: Vector2, s: float, size: float) -> vo
         ]
     )
     canvas.draw_colored_polygon(points, c(Color("8a8a96")))
-    _outline(canvas, points, k)
+    outline(canvas, points, k)
     (
         canvas
         . draw_colored_polygon(
@@ -239,7 +125,7 @@ static func fallen_log(canvas: CanvasItem, base: Vector2, s: float, half_length:
     canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 0.12 * s)), c(SNOW))
     for end: float in [-half_length, half_length]:
         var center := base + Vector2(end, -0.27) * s
-        _ellipse(canvas, center, Vector2(0.14, 0.27) * s, c(Color("c89a6a")))
+        ellipse(canvas, center, Vector2(0.14, 0.27) * s, c(Color("c89a6a")))
     if s > 6.0:
         canvas.draw_rect(rect, c(OUTLINE), false, maxf(1.0, s * 0.03))
 
@@ -278,12 +164,12 @@ static func kicker(canvas: CanvasItem, base: Vector2, s: float, half_width: floa
         ]
     )
     canvas.draw_colored_polygon(sign_points, c(Color("f2c14e")))
-    _outline(canvas, sign_points, s)
+    outline(canvas, sign_points, s)
 
 
 static func stream(canvas: CanvasItem, base: Vector2, s: float, half_width: float) -> void:
-    _ellipse(canvas, base, Vector2(half_width, 0.5) * s, c(Color("6aa8e0")))
-    _ellipse(
+    ellipse(canvas, base, Vector2(half_width, 0.5) * s, c(Color("6aa8e0")))
+    ellipse(
         canvas,
         base + Vector2(0, -0.08) * s,
         Vector2(half_width * 0.8, 0.25) * s,
@@ -329,7 +215,7 @@ static func item_icon(
                 ]
             )
             canvas.draw_colored_polygon(bell, fill)
-            _outline(canvas, bell, r * 3.0)
+            outline(canvas, bell, r * 3.0)
             canvas.draw_circle(center + Vector2(0, 0.7) * r, 0.18 * r, ink)
             canvas.draw_rect(
                 Rect2(center + Vector2(-0.6, -0.85) * r, Vector2(1.2, 0.25) * r), c(Color("8a3a2a"))
@@ -409,10 +295,10 @@ static func item_icon(
                 var radius := 0.85 if k % 2 == 0 else 0.38
                 star.append(center + Vector2.from_angle(-PI / 2.0 + TAU * k / 10.0) * radius * r)
             canvas.draw_colored_polygon(star, fill)
-            _outline(canvas, star, r * 3.0)
+            outline(canvas, star, r * 3.0)
         "wood":
             canvas.draw_rect(Rect2(center + Vector2(-0.8, -0.3) * r, Vector2(1.6, 0.6) * r), fill)
-            _ellipse(
+            ellipse(
                 canvas, center + Vector2(0.8, 0) * r, Vector2(0.15, 0.3) * r, c(Color("e0b080"))
             )
         "chocolate":
@@ -431,8 +317,8 @@ static func item_icon(
                 line
             )
         "stone":
-            _ellipse(canvas, center, Vector2(0.75, 0.5) * r, fill)
-            _ellipse(
+            ellipse(canvas, center, Vector2(0.75, 0.5) * r, fill)
+            ellipse(
                 canvas,
                 center + Vector2(-0.2, -0.15) * r,
                 Vector2(0.25, 0.12) * r,
@@ -567,7 +453,7 @@ static func hidden(canvas: CanvasItem, base: Vector2, s: float) -> void:
         var angle := -PI / 2.0 + TAU * k / 10.0
         star.append(center + Vector2(cos(angle), sin(angle)) * radius * s)
     canvas.draw_colored_polygon(star, c(Color("f2c14e")))
-    _outline(canvas, star, s)
+    outline(canvas, star, s)
 
 
 ## An animal of the [param id] (see [AnimalLooks]), walking to the
@@ -586,7 +472,7 @@ static func animal(
     if AnimalLooks.flies(id):
         var center := base + Vector2(0, -3.2) * s
         var flap := sin(clock * 9.0) * 0.5
-        _ellipse(canvas, center, Vector2(length * 0.4, length * 0.18) * s, body)
+        ellipse(canvas, center, Vector2(length * 0.4, length * 0.18) * s, body)
         for side: float in [-1.0, 1.0]:
             _triangle(
                 canvas,
@@ -613,8 +499,8 @@ static func animal(
             maxf(1.0, 0.09 * s)
         )
     var center := base + Vector2(0, -leg_top - height * 0.18) * s
-    _ellipse(canvas, center, Vector2(length * 0.5, height * 0.25) * s, body)
-    _ellipse(
+    ellipse(canvas, center, Vector2(length * 0.5, height * 0.25) * s, body)
+    ellipse(
         canvas,
         center + Vector2(0, height * 0.1) * s,
         Vector2(length * 0.35, height * 0.1) * s,

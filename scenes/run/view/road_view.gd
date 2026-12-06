@@ -88,6 +88,9 @@ var _first := 0
 
 func _ready() -> void:
     clip_contents = true
+    # The painted trees shrink far into the distance: without their mipmaps
+    # they glitter.
+    texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     mouse_filter = Control.MOUSE_FILTER_IGNORE
     _spring = track != null and track.kind == Track.HOME
     if track == null:
@@ -126,11 +129,12 @@ func _pose(run: SkiRun) -> void:
     var model: SkierModel = _models.get(run.skier)
     if model == null or not is_instance_valid(model):
         return
-    var tumble := 0.0
+    var fall := 0.0
     if run.tumbling > 0.0:
-        tumble = (SkiRun.TUMBLE_SECONDS - run.tumbling) * 7.0
+        fall = 1.0 - run.tumbling / SkiRun.TUMBLE_SECONDS
     var in_air := clampf(run.height / 0.4, 0.0, 1.0)
-    model.pose(run.steer, run.tuck, run.heading, tumble, in_air)
+    var stumble := clampf(run.stumbling / SkiRun.STUMBLE_SECONDS, 0.0, 1.0)
+    model.pose(run.steer, run.tuck, run.heading, in_air, fall, run.tumble_side, stumble)
 
 
 ## The tiling noise of the slope shader: smooth patches in four channels, the
@@ -233,7 +237,7 @@ func _draw() -> void:
     Drawings.fog = 0.0
     Drawings.clock = run.time
 
-    Backdrop.draw(self, area, horizon, track.mountain, _backdrop_shift)
+    Backdrop.draw(self, area, horizon, track.mountain, _backdrop_shift, _draw_sun)
     draw_rect(Rect2(0, horizon, size.x, size.y - horizon), haze)
 
     # Project the segments ahead.
@@ -488,6 +492,19 @@ func _draw_band(n: int, near_y: float, far_y: float) -> void:
     RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, colors, uvs)
 
 
+## The sun on its square, which the slope shader paints by its UV (around
+## -SLOPE_OFFSET, -1..1): the disc of [param radius] in the middle, its
+## halo out to four radii.
+func _draw_sun(center: Vector2, radius: float) -> void:
+    var half := radius * 4.0
+    var points := PackedVector2Array()
+    var uvs := PackedVector2Array()
+    for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+        points.append(center + corner * half)
+        uvs.append(corner - Vector2.ONE * SLOPE_OFFSET)
+    draw_polygon(points, PackedColorArray([Color.WHITE]), uvs)
+
+
 ## Where the skier of this view is drawn across the screen, in pixels.
 func skier_screen_x() -> float:
     var run := runs[me]
@@ -571,9 +588,11 @@ func _draw_thing(thing: RunThing, base: Vector2, scale: float) -> void:
         return
     match thing.kind:
         RunThing.Kind.TREE:
-            Drawings.tree(self, base, scale, thing.what, thing.size)
+            Trees.tree(
+                self, base, scale, thing.what, thing.size, absi(hash(Vector2(thing.z, thing.x)))
+            )
         RunThing.Kind.ROCK:
-            Drawings.rock(self, base, scale, thing.size)
+            Drawings.rock(self, base, scale, thing.size, absi(hash(Vector2(thing.z, thing.x))))
         RunThing.Kind.LOG:
             Drawings.fallen_log(self, base, scale, thing.radius)
         RunThing.Kind.KICKER:

@@ -1,6 +1,7 @@
 // The snow of the run (DESIGN.md, 6.1), drawn by RoadView.
 //
-// The view draws everything through this shader. The strips of the slope
+// The view draws everything through this shader. The sun carries its UV
+// around -OFFSET (-1..1 across its square, see RoadView._draw_sun). The strips of the slope
 // carry the world in their UV: x the metres across from the middle of the
 // run, y the metres down the run, both plus OFFSET, so that the shader tells
 // them from the other pictures (whose UV stays within 0..1). Their vertex
@@ -165,8 +166,35 @@ vec3 snow_at(vec2 p) {
 	return color;
 }
 
+// The sun, on its square of -1..1: a white-hot disc with a warm rim, a
+// corona of slowly turning rays and a soft halo fading into the sky.
+vec4 sun_at(vec2 q) {
+	// In radii of the disc; the square holds the halo, SUN_SPAN radii wide.
+	const float SUN_SPAN = 4.0;
+	vec2 p = q * SUN_SPAN;
+	float d = length(p);
+	float aa = fwidth(d) * 1.5;
+	float disc = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, d);
+	// Brighter in the middle, warmer to the rim.
+	vec3 face = mix(vec3(1.0, 1.0, 0.97), vec3(1.0, 0.88, 0.55), smoothstep(0.2, 1.0, d * d));
+	float a = atan(p.y, p.x);
+	float rays = 0.55 + 0.25 * sin(a * 12.0 + time * 0.25) + 0.2 * sin(a * 7.0 - time * 0.17);
+	float out_d = max(d - 1.0, 0.0);
+	float halo = exp(-out_d * 1.1) * 0.55;
+	float corona = exp(-out_d * 3.0) * 0.6 * rays;
+	// A faint ring around the halo, as a sun in thin cloud.
+	float ring = exp(-pow((d - 2.4) * 3.0, 2.0)) * 0.08;
+	float glow = (halo + corona + ring) * (1.0 - smoothstep(SUN_SPAN * 0.6, SUN_SPAN, d));
+	vec3 glow_color = vec3(1.0, 0.95, 0.78);
+	float alpha = disc + glow * (1.0 - disc);
+	vec3 color = (face * disc + glow_color * glow * (1.0 - disc)) / max(alpha, 0.001);
+	return vec4(color, clamp(alpha, 0.0, 1.0));
+}
+
 void fragment() {
-	if (UV.x > OFFSET * 0.5) {
+	if (UV.x < -OFFSET * 0.5) {
+		COLOR = sun_at(UV + vec2(OFFSET));
+	} else if (UV.x > OFFSET * 0.5) {
 		vec2 p = UV - vec2(OFFSET);
 		vec3 color = snow_at(p);
 		color = mix(color, haze.rgb, COLOR.r);
