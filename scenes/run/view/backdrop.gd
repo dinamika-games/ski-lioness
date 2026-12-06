@@ -99,8 +99,10 @@ static func credit(id: String) -> String:
 ## The panorama down to the horizon, repeating so it can slide forever (the
 ## picture is joined with its mirror image, so it has no seam), the picture
 ## itself in the middle when not slid. Unless [param fixed_height] is given,
-## one picture spans the area: when it is too low for that, its top lies above
-## the area. Its top fades into the sky.
+## one picture spans the area, reaching up to the top of the area if that is a
+## little more, but never much higher: on a screen with a low horizon (the
+## lift), it stays low under a high sky. Its top fades into the sky. Nothing
+## is drawn outside the area (the cards of the world map are small).
 static func _panorama(
     canvas: CanvasItem,
     area: Rect2,
@@ -111,46 +113,66 @@ static func _panorama(
 ) -> void:
     var single := picture.get_width() * 0.5 / picture.get_height()
     var bottom := area.position.y + horizon + 2.0
-    var height := maxf(horizon + 2.0, area.size.x / single)
+    var spanning := area.size.x / single
+    var height := clampf(horizon + 2.0, spanning, spanning * 1.15)
     if fixed_height > 0.0:
         height = fixed_height
     var width := height * single * 2.0
     var top := bottom - height
-    var fade := top + height * FADE
     var middle := (area.size.x - width * 0.5) * 0.5
     var x := area.position.x + fposmod(middle + shift, width) - width
-    var clear := Color(1, 1, 1, 0)
-    var uv_fade := picture.get_height() * FADE
+    while x < area.end.x:
+        # The top fades in, the rest is whole.
+        _panorama_part(canvas, area, picture, Rect2(x, top, width, height), 0.0, FADE, 0.0, 1.0)
+        _panorama_part(canvas, area, picture, Rect2(x, top, width, height), FADE, 1.0, 1.0, 1.0)
+        x += width
+
+
+## Draw the band from [param from] to [param to] (shares of the height) of a
+## copy of the picture laid over [param copy], fading from [param alpha_from]
+## to [param alpha_to], cut to the area.
+static func _panorama_part(
+    canvas: CanvasItem,
+    area: Rect2,
+    picture: Texture2D,
+    copy: Rect2,
+    from: float,
+    to: float,
+    alpha_from: float,
+    alpha_to: float
+) -> void:
+    var left := maxf(copy.position.x, area.position.x)
+    var right := minf(copy.end.x, area.end.x)
+    var y_from := copy.position.y + copy.size.y * from
+    var y_to := copy.position.y + copy.size.y * to
+    var upper := maxf(y_from, area.position.y)
+    var lower := minf(y_to, area.end.y)
+    if right <= left or lower <= upper:
+        return
     # A pixel in from the sides, or the filter blends in the other side of the
     # picture and draws a seam between two copies.
     var inset := 1.0 / picture.get_width()
-    while x < area.end.x:
-        canvas.draw_polygon(
-            PackedVector2Array(
-                [
-                    Vector2(x, top),
-                    Vector2(x + width, top),
-                    Vector2(x + width, fade),
-                    Vector2(x, fade)
-                ]
-            ),
-            PackedColorArray([clear, clear, Color.WHITE, Color.WHITE]),
-            PackedVector2Array(
-                [
-                    Vector2(inset, 0),
-                    Vector2(1.0 - inset, 0),
-                    Vector2(1.0 - inset, FADE),
-                    Vector2(inset, FADE)
-                ]
-            ),
-            picture
-        )
-        canvas.draw_texture_rect_region(
-            picture,
-            Rect2(x, fade, width, bottom - fade),
-            Rect2(1.0, uv_fade, picture.get_width() - 2.0, picture.get_height() - uv_fade)
-        )
-        x += width
+    var u0 := lerpf(inset, 1.0 - inset, (left - copy.position.x) / copy.size.x)
+    var u1 := lerpf(inset, 1.0 - inset, (right - copy.position.x) / copy.size.x)
+    var v0 := (upper - copy.position.y) / copy.size.y
+    var v1 := (lower - copy.position.y) / copy.size.y
+    var a0 := lerpf(alpha_from, alpha_to, (upper - y_from) / (y_to - y_from))
+    var a1 := lerpf(alpha_from, alpha_to, (lower - y_from) / (y_to - y_from))
+    canvas.draw_polygon(
+        PackedVector2Array(
+            [
+                Vector2(left, upper),
+                Vector2(right, upper),
+                Vector2(right, lower),
+                Vector2(left, lower)
+            ]
+        ),
+        PackedColorArray(
+            [Color(1, 1, 1, a0), Color(1, 1, 1, a0), Color(1, 1, 1, a1), Color(1, 1, 1, a1)]
+        ),
+        PackedVector2Array([Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1)]),
+        picture
+    )
 
 
 ## A ridge of peaks along the horizon, repeating so it can slide forever.
