@@ -44,6 +44,11 @@ static var clock := 0.0
 static var _animal_strips := {}
 static var _buddy_strips := {}
 
+## Where the skis of a painted buddy are in each frame of its strip, by id:
+## a Vector2 per frame, (the middle between the skis, half the gap between
+## them), across, in shares of the width of a frame from its middle.
+static var _buddy_skis := {}
+
 
 static func c(color: Color) -> Color:
     var faded := color.lerp(haze, fog)
@@ -640,6 +645,93 @@ static func _strip(cache: Dictionary, folder: String, id: String) -> Texture2D:
     return cache[id]
 
 
+## The size of the painted buddy [param id] in metres, across and up.
+static func _buddy_size(id: String, strip: Texture2D) -> Vector2:
+    var frame_size := Vector2(strip.get_width() / float(ANIMAL_FRAMES), strip.get_height())
+    var tall := maxf(maxf(AnimalLooks.length(id) * 1.1, AnimalLooks.height(id) * 1.9), 0.95)
+    if AnimalLooks.flies_along(id):
+        tall = AnimalLooks.length(id) * 2.0 * frame_size.y / frame_size.x
+    return Vector2(tall * frame_size.x / frame_size.y, tall)
+
+
+## Where the skis of the buddy [param id] are now, seen [param facing] (as
+## [method buddy] draws it): Vector2(how far the middle between them lies
+## from the buddy, half the gap between them), across, in metres. A buddy
+## without a painted strip keeps its skis under it, [param apart] from the
+## middle.
+static func buddy_skis(id: String, facing: float, apart: float) -> Vector2:
+    var strip := _strip(_buddy_strips, "buddies", id)
+    if strip == null:
+        return Vector2(0.0, apart)
+    if not _buddy_skis.has(id):
+        _buddy_skis[id] = _measure_skis(strip)
+    var frames: PackedVector2Array = _buddy_skis[id]
+    # Between two frames, so that the grooves curve instead of stepping.
+    var at := clock / ANIMAL_FRAME_SECONDS
+    var frame := int(at) % ANIMAL_FRAMES
+    var width := _buddy_size(id, strip).x
+    var skis := frames[frame].lerp(frames[(frame + 1) % ANIMAL_FRAMES], at - floorf(at))
+    return Vector2(skis.x * width * signf(facing + 0.001), skis.y * width)
+
+
+## Find the skis in each frame of a buddy's strip: the red paint at the
+## bottom (a long tail may hang lower), split at the widest gap into the left
+## ski and the right one.
+static func _measure_skis(strip: Texture2D) -> PackedVector2Array:
+    var image := strip.get_image()
+    if image.is_compressed():
+        image.decompress()
+    var width := image.get_width() / ANIMAL_FRAMES
+    var height := image.get_height()
+    var band := int(height * 0.08)
+    var out := PackedVector2Array()
+    for frame in ANIMAL_FRAMES:
+        var bottom := -1
+        for y in range(height - 1, -1, -1):
+            for x in range(0, width, 2):
+                if _ski_red(image.get_pixel(frame * width + x, y)):
+                    bottom = y
+                    break
+            if bottom >= 0:
+                break
+        var columns: Array[int] = []
+        if bottom >= 0:
+            for x in width:
+                for y in range(maxi(0, bottom - band), bottom + 1):
+                    if _ski_red(image.get_pixel(frame * width + x, y)):
+                        columns.append(x)
+                        break
+        if columns.is_empty():
+            out.append(Vector2(0.0, 0.09))
+            continue
+        var split := columns.size()
+        var gap := 0
+        for i in columns.size() - 1:
+            if columns[i + 1] - columns[i] > gap:
+                gap = columns[i + 1] - columns[i]
+                split = i + 1
+        var left: Array[int] = columns.slice(0, split)
+        var right: Array[int] = columns.slice(split)
+        var middle_left: float = (left[0] + left[left.size() - 1]) * 0.5
+        if gap <= 2 or right.is_empty():
+            # The skis overlap, seen from aside: a usual stance.
+            middle_left = (columns[0] + columns[columns.size() - 1]) * 0.5
+            out.append(Vector2(middle_left / width - 0.5, 0.09))
+            continue
+        var middle_right: float = (right[0] + right[right.size() - 1]) * 0.5
+        out.append(
+            Vector2(
+                (middle_left + middle_right) * 0.5 / width - 0.5,
+                (middle_right - middle_left) * 0.5 / width
+            )
+        )
+    return out
+
+
+static func _ski_red(color: Color) -> bool:
+    return color.a > 0.5 and color.r > 0.6 and color.g < 0.3 and color.b < 0.3
+
+
 ## A painted buddy, seen from behind on its skis with the yellow scarf: it
 ## sways (the strip), leans into the turns and looks towards the skier.
 static func _painted_buddy(
@@ -653,19 +745,13 @@ static func _painted_buddy(
     facing: float
 ) -> void:
     var frame_size := Vector2(strip.get_width() / float(ANIMAL_FRAMES), strip.get_height())
-    var flies := AnimalLooks.flies(id)
-    var tall := maxf(maxf(AnimalLooks.length(id) * 1.1, AnimalLooks.height(id) * 1.9), 0.95)
-    var lift := air
-    if flies:
-        tall = AnimalLooks.length(id) * 2.0 * frame_size.y / frame_size.x
-        lift = 3.2 - air
-    var size := Vector2(tall * frame_size.x / frame_size.y, tall) * s
+    var size := _buddy_size(id, strip) * s
     shadow(canvas, base, s, size.x / s * 0.6)
     var frame := int(clock / ANIMAL_FRAME_SECONDS) % ANIMAL_FRAMES
     var region := Rect2(Vector2(frame * frame_size.x, 0.0), frame_size)
     var tint := Color.WHITE.lerp(haze, fog)
     var mirror := Vector2(signf(facing + 0.001), 1.0)
-    canvas.draw_set_transform(base + Vector2(0.0, -lift * s), lean * 0.3, mirror)
+    canvas.draw_set_transform(base + Vector2(0.0, -air * s), lean * 0.3, mirror)
     canvas.draw_texture_rect_region(
         strip, Rect2(Vector2(-size.x * 0.5, -size.y), size), region, tint
     )
@@ -722,7 +808,7 @@ static func buddy(
     if strip != null:
         _painted_buddy(canvas, base, s, strip, id, lean, air, facing)
         return
-    if AnimalLooks.flies(id):
+    if AnimalLooks.flies_along(id):
         animal(canvas, base + Vector2(0, -(air - 3.2)) * s, s, id, facing, true)
         return
     shadow(canvas, base, s, AnimalLooks.length(id) * 1.1)

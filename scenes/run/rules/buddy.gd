@@ -28,6 +28,15 @@ const SIDE := 2.8
 const HOP_SECONDS := 0.7
 const HOP_HEIGHT := 1.3
 
+## It carves turns across its line, this far to each side in metres, at
+## this pace (radians a second).
+const WEAVE := 1.5
+const WEAVE_PACE := 2.2
+
+## It turns its face to the way it goes once it goes across this fast, in
+## metres a second.
+const FACE_SPEED := 0.4
+
 ## Birds fly this high.
 const FLIGHT_HEIGHT := 2.4
 
@@ -50,6 +59,9 @@ var waving := false
 ## The side of the skier it skis on: -1 left, 1 right.
 var side := 1.0
 
+## The way it faces, across: -1 left, 1 right; it turns with its turns.
+var facing := 1.0
+
 var _lead := FROM_BEHIND
 var _time := 0.0
 var _hop := 0.0
@@ -58,8 +70,9 @@ var _last_z := 0.0
 
 func _init(id: String, on_side: float) -> void:
     what = id
-    flies = AnimalLooks.flies(id)
+    flies = AnimalLooks.flies_along(id)
     side = on_side
+    facing = -on_side
 
 
 func visible() -> bool:
@@ -90,14 +103,21 @@ func step(dt: float, track: Track, skier_z: float, skier_x: float) -> void:
     _last_z = z
     z = skier_z + _lead
     # NOTE (mristin):
-    # It skis beside the skier, swinging a little, and stays on the run.
-    var wanted := skier_x + side * SIDE + 0.8 * sin(_time * 1.6)
-    if state == State.LEAVING:
-        wanted = track.path_at(z) + side * SIDE
+    # It skis beside the skier, carving turns to the left and the right, and
+    # stays on the run.
+    var line := skier_x if state != State.LEAVING else track.path_at(z)
+    # Pressed against the edge, it changes to the side of the skier with room.
+    var room := track.half_width - 0.5 - WEAVE
+    if absf(line + side * SIDE) > room and absf(line - side * SIDE) <= room:
+        side = -side
+    var wanted := line + side * SIDE + WEAVE * sin(_time * WEAVE_PACE)
     wanted = clampf(wanted, -track.half_width + 0.5, track.half_width - 0.5)
     var before := x
     x = lerpf(x, wanted, minf(1.0, 3.0 * dt))
-    lean = clampf((x - before) / maxf(dt, 0.001) * 0.4, -1.0, 1.0)
+    var across := (x - before) / maxf(dt, 0.001)
+    lean = clampf(across * 0.4, -1.0, 1.0)
+    if absf(across) > FACE_SPEED:
+        facing = signf(across)
     if flies:
         height = FLIGHT_HEIGHT + 0.3 * sin(_time * 2.2)
         return

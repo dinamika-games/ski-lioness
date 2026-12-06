@@ -347,7 +347,7 @@ func _draw_grooves(n: int) -> void:
     for k: int in _trail.grooves.size():
         var lines: Array = _trail.grooves[k]
         var tuck := runs[k].tuck if k < runs.size() else 0.0
-        var apart := SnowTrail.SKI_APART * (1.0 - 0.3 * tuck)
+        var apart: float = _trail.apart[k] * (1.0 - 0.3 * tuck)
         for line: PackedVector3Array in lines:
             for i in line.size() - 1:
                 var a := line[i]
@@ -540,20 +540,15 @@ func _draw_item(
             )
     elif item is Buddy:
         var buddy: Buddy = item
-        (
-            Drawings
-            . buddy(
-                self,
-                Vector2(middle + buddy.x * scale, y),
-                scale,
-                buddy.what,
-                buddy.lean,
-                buddy.height,
-                buddy.waving,
-                # It looks towards the skier (its side is not always where it is
-                # while it catches up or leaves).
-                signf(runs[me].x - buddy.x + 0.001)
-            )
+        Drawings.buddy(
+            self,
+            Vector2(middle + buddy.x * scale, y),
+            scale,
+            buddy.what,
+            buddy.lean,
+            buddy.height,
+            buddy.waving,
+            buddy.facing
         )
     else:
         var point: Vector2 = item

@@ -5,6 +5,9 @@ extends RefCounted
 ## of the body, of the belly or the head, the length and the height of the body
 ## in metres, and whether they fly. The rules use the size for the hit area.
 
+## The birds which ski along as buddies instead of flying.
+const SKIING_BIRDS := ["pheasant"]
+
 ## The looks by the id of the animal: [body, detail, length, height, flies].
 const _LOOKS := {
     "chamois": ["6b4a2e", "f2e8d0", 1.2, 0.8, false],
@@ -74,6 +77,12 @@ static func height(id: String) -> float:
 
 static func flies(id: String) -> bool:
     return bool(_look(id)[4])
+
+
+## Whether the animal flies along as a buddy; the birds which would rather
+## walk (the pheasant) ski like the others.
+static func flies_along(id: String) -> bool:
+    return flies(id) and id not in SKIING_BIRDS
 
 
 static func _look(id: String) -> Array:
