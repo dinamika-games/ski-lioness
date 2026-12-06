@@ -87,6 +87,24 @@ namespace SkiLioness.Vision
         /// </summary>
         public float SteerCurve = 2f;
 
+        /// <summary>
+        /// The spine (from the middle of the hips up to the middle of the
+        /// shoulders) leaning this many degrees from the player's upright adds
+        /// <see cref="SpineShare"/> of the full steer: a skier leans into the turn.
+        /// </summary>
+        public float SpineFull = 15f;
+
+        /// <summary>See <see cref="SpineFull"/>.</summary>
+        public float SpineShare = 0.5f;
+
+        /// <summary>
+        /// The spine leaning this many degrees from the upright is a turn: the
+        /// neutral and the upright hold still meanwhile, however long (the
+        /// recordings of 2026-12-05: 10 to 16 degrees in a lunge, within 3 of
+        /// the upright standing).
+        /// </summary>
+        public float LeanFrom = 6f;
+
         /// <summary>The belly is this share of the way from the shoulders down to the hips.</summary>
         public float NavelShare = 0.6f;
 
@@ -210,6 +228,19 @@ namespace SkiLioness.Vision
         /// <summary>The unit of the player in pixels, as of the latest pose.</summary>
         public float Unit { get; private set; } = float.NaN;
 
+        /// <summary>
+        /// How far the spine leans from the player's upright, in degrees, to
+        /// the player's right; NaN without the hips.
+        /// </summary>
+        public float Spine { get; private set; } = float.NaN;
+
+        /// <summary>
+        /// The upright of the spine of the player, in degrees in the frame (the
+        /// camera may hang askew, the player stand a little crooked); learnt as
+        /// the neutral is.
+        /// </summary>
+        public float UprightSpine { get; private set; } = float.NaN;
+
         /// <summary>How far the belly are beside the neutral, in units, to the player's right; NaN when unknown.</summary>
         public float Offset { get; private set; } = float.NaN;
 
@@ -250,6 +281,7 @@ namespace SkiLioness.Vision
                 "neutral_x",
                 "standing_y",
                 "offset",
+                "spine",
                 "drop",
                 "steer",
                 "tuck",
@@ -271,6 +303,7 @@ namespace SkiLioness.Vision
                 NeutralX,
                 StandingY,
                 Offset,
+                Spine,
                 Drop,
                 Steer,
                 Tuck,
@@ -311,6 +344,9 @@ namespace SkiLioness.Vision
         private bool _airborne;
         private float _takeOffY = float.NaN;
         private float _lastX = float.NaN;
+
+        /// <summary>The angle of the spine in the frame, in degrees, to the player's right; NaN without the hips.</summary>
+        private float _spineInFrame = float.NaN;
         private double _stillFor;
 
         /// <summary>From the shoulders to the hips as last seen, in units; straight down at first.</summary>
@@ -423,6 +459,8 @@ namespace SkiLioness.Vision
             _stillFor = 0.0;
             _torso = (0f, TorsoLength);
             NeutralX = float.NaN;
+            UprightSpine = float.NaN;
+            Spine = float.NaN;
             StandingY = float.NaN;
             _learntUnit = float.NaN;
         }
@@ -452,11 +490,20 @@ namespace SkiLioness.Vision
 
             float sx = (Kept(BodyPart.LeftShoulder).X + Kept(BodyPart.RightShoulder).X) / 2f;
             float sy = (Kept(BodyPart.LeftShoulder).Y + Kept(BodyPart.RightShoulder).Y) / 2f;
+            _spineInFrame = float.NaN;
             if (Has(BodyPart.LeftHip) && Has(BodyPart.RightHip))
             {
                 float hx = (Kept(BodyPart.LeftHip).X + Kept(BodyPart.RightHip).X) / 2f;
                 float hy = (Kept(BodyPart.LeftHip).Y + Kept(BodyPart.RightHip).Y) / 2f;
                 _torso = ((hx - sx) / unit, (hy - sy) / unit);
+
+                // NOTE (mristin):
+                // The player's right is the smaller x of the frame: the
+                // shoulders left of the hips in the frame lean to the right.
+                if (hy - sy > 0.2f * unit)
+                {
+                    _spineInFrame = MathF.Atan2(hx - sx, hy - sy) * 180f / MathF.PI;
+                }
             }
 
             return (sx + NavelShare * _torso.X * unit, sy + NavelShare * _torso.Y * unit);
@@ -581,6 +628,18 @@ namespace SkiLioness.Vision
             float y = PointY;
 
             // NOTE (mristin):
+            // The spine leaning to a side is a turn (2026-12-06): while it is
+            // diagonal, neither the neutral nor the upright moves, however long
+            // the player holds the turn.
+            if (!float.IsNaN(_spineInFrame) && float.IsNaN(UprightSpine))
+            {
+                UprightSpine = _spineInFrame;
+            }
+
+            Spine = float.IsNaN(_spineInFrame) ? float.NaN : _spineInFrame - UprightSpine;
+            bool leaning = !float.IsNaN(Spine) && MathF.Abs(Spine) >= LeanFrom;
+
+            // NOTE (mristin):
             // No calibration. Where the player stands is the middle of the feet
             // (from the knees, see Feet), or else the belly. The neutral follows
             // it only while the player does not steer, or once they stood still
@@ -600,6 +659,10 @@ namespace SkiLioness.Vision
             {
                 NeutralX = stand;
             }
+            else if (leaning)
+            {
+                // Hold the neutral: a turn.
+            }
             else if (Steer == 0f)
             {
                 NeutralX = Approach(NeutralX, stand, dt, FromKnees ? FeetFollow : NeutralFollow);
@@ -607,6 +670,11 @@ namespace SkiLioness.Vision
             else if (!lunging && _stillFor >= StepSettle)
             {
                 NeutralX = Approach(NeutralX, stand, dt, StepFollow);
+            }
+
+            if (!float.IsNaN(_spineInFrame) && !leaning && Steer == 0f)
+            {
+                UprightSpine = Approach(UprightSpine, _spineInFrame, dt, NeutralFollow);
             }
 
             // NOTE (mristin):
@@ -640,7 +708,12 @@ namespace SkiLioness.Vision
         private void ReadJoystick(float unit)
         {
             Offset = (NeutralX - PointX) / unit;
-            float steer = DeadZone(Offset / SteerRange, SteerDeadZone);
+
+            // NOTE (mristin):
+            // A skier leans into the turn: the spine adds to the belly, so that
+            // a lean of the upper body steers, too (2026-12-06).
+            float lean = float.IsNaN(Spine) ? 0f : SpineShare * Spine / SpineFull;
+            float steer = DeadZone(Offset / SteerRange + lean, SteerDeadZone);
             Steer = MathF.Sign(steer) * MathF.Pow(MathF.Abs(steer), SteerCurve);
 
             Drop = (PointY - StandingY) / unit;

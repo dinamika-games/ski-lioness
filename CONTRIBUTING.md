@@ -64,6 +64,14 @@ venv/bin/python dev/stance/analyze.py ~/Downloads/stance_recordings/<file>.jsonl
 
 It prints for every move what the vision read and whether that is right
 (e.g., a lunge to the left steers left without a tuck, a jump counts once).
+
+To see what a change of the stance meter does to real poses before playing, replay recordings through the meter of the game as it is now (no Godot, no camera):
+
+```
+dotnet run --project dev/stance/replay -- [--every 6] [--no-legs] [--set SpineShare=0 ...] tests/data/stance/<file>.jsonl.gz
+```
+
+`--set` overrides a tuning number of `SkiStanceMeter` (compare a reading with and without a change), and `--no-legs` drops the knees and the ankles, as a laptop camera often misses them.
 Recordings are never committed.
 
 ## Checks before a pull request

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Replay a recording of dev/stance/record_stance.gd through the stance meter
+    of the game (scenes/vision/core/), without Godot. See Program.cs.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RootNamespace>SkiLioness.Replay</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="../../../scenes/vision/core/SkiStanceMeter.cs" />
+    <Compile Include="../../../scenes/vision/core/StanceSignals.cs" />
+    <Compile Include="../../../scenes/vision/core/Pose.cs" />
+    <Compile Include="../../../scenes/vision/core/OneEuroFilter.cs" />
+    <Compile Include="../../../scenes/vision/core/BodyScale.cs" />
+    <Compile Include="../../../scenes/vision/core/BoundingBox.cs" />
+  </ItemGroup>
+</Project>
