@@ -324,7 +324,7 @@ func _on_event(skier: int, event: String) -> void:
             # TRANSLATORS: a thing of the story picked up, e.g., one more mitten found
             _say(skier, tr("+1"))
         SkiRun.JUMPED:
-            # TRANSLATORS: the skier jumped off a kicker or over a log in time
+            # TRANSLATORS: the skier flew off a kicker or jumped over a log in time
             _say(skier, tr("Hop!"))
         SkiRun.CRASHED:
             # TRANSLATORS: the skier tumbled into the snow; the animals laugh

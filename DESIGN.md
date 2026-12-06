@@ -108,7 +108,7 @@ Everything below is measured from the shoulders and the hips (and the head, when
 * **Stand up**: the normal speed.
   Standing up is never slower than normal, so a tired child can ski a whole run standing.
 * **Jump**: a small hop with both feet, landing on soft knees.
-  The skier jumps over a log or off a kicker (section 6.4); on the flat she makes a little hop for fun.
+  The skier jumps over a log (section 6.4); a kicker launches her by itself; on the flat she makes a little hop for fun.
 * Tuck and steer combine: a skier can tuck and lunge at once, and turns a little less sharply while doing so (section 6).
 
 ### 5.3 The signals the game reads: the belly as a joystick
@@ -191,6 +191,12 @@ Leonie is seen from behind, in the lower third of the screen, a little smaller t
 * **Speed** shows as the stripes of the snow (the groomer's lines) rushing towards the camera, the trees rushing by, the spray of the snow, the wind lines in a tuck, and the camera dropping a little lower and the view widening at top speed.
 * **Steering** shows as Leonie leaning and her skis turning, and the run sliding sideways under her; in a curve the horizon and the mountain slide the other way.
 * **In the air** Leonie rises on the screen and her shadow stays on the snow, so the height of a jump is clear.
+* **The snow** (2026-12-06) is painted by a shader (`scenes/run/view/slope.gdshader`) from the world position of every pixel: skied snow on the piste, bumpy here and scraped to ice there, crossed by old tracks that come and go; drifts and wind ridges in the deep snow, in blue shade; a berm and a clear blue line at the edge of the run (the players must always see it); glitter near the skier; lit by the sun of the backdrop. Nothing regular: a corduroy of the groomer looked like a pattern, not like snow.
+  The noise comes from tiling textures made once at the start: computing it per pixel took the game from 30 to 13 frames a second on Intel HD graphics; with the textures it costs about 3.
+* **The air** (`sky_fx.gdshader`): falling snow, thick on powder mountains and none indoors, rushing past faster at speed and drifting with the curves; the glare of the sun; a soft vignette.
+* **The skier is a 3D model** (2026-12-06; `scenes/run/view/models/leonie_ski.glb`, `skier_model.gd`): the model came as loose rigid parts without a skeleton, so the code groups them into limbs (feet with skis, shins, thighs, pelvis with the tail, chest, head, arms), merges each limb into one mesh, and poses the limbs from the steer, the tuck, the height and the tumble; it is rendered live into a small transparent picture with a toon look and a dark outline, and drawn where the skier stands. Leo is the same model in his colours. The looks of the abilities (stripes, shining edges, springy boots) are not on the model yet; the ghost stays drawn in 2D.
+* **The animals are painted** where a walk cycle exists (`scenes/run/view/animals/<id>.png`: 12 frames of 90 ms in a strip, facing right, mirrored when they walk left; frozen on the first frame when they stop); the others stay drawn in code.
+* **The skis** carve two grooves behind the skier, deeper in a hard turn, and throw up soft puffs of powder with glittering crystals: a fan to the outside of a turn, a veil behind a fast tuck, a burst at every landing (`snow_trail.gd`).
 * **Steady**: when the player stands still, Leonie does not move on the screen (`tests/godot/test_steady_skier.gd`). The camera rides exactly behind her: a camera which followed her with a delay let her drift to the side of the screen in a turn and slide back to the middle afterwards, which the player took for a turn the other way (2026-12-06).
   The curves are summed from the camera's exact place, and the things on the run are projected at their exact depth: the first view summed them from the next segment on, and Leonie jumped sideways four times a second (2026-12-05).
 
@@ -226,14 +232,15 @@ Leonie is seen from behind, in the lower third of the screen, a little smaller t
 ### 6.4 Jumps
 
 * **Kickers** (ramps of snow) and **logs** (a fallen tree, a ditch, a little stream) lie across the run, marked by two blue poles and a jump sign, in view at least 2 s before the skier reaches them (tune).
-* **Jump in time**: a jump of the player counts for a kicker or a log if it is seen between 1.2 s before the skier reaches it and 0.3 s after (tune); the skier then takes off exactly at the kicker or the log.
+* **Kickers launch by themselves** (2026-12-06): the skier flies off every kicker she rides over, without a jump of the player; only the logs (the obstacles) need a jump. A jump of the player just before a kicker does nothing, so that a hop does not carry her over its lip.
+* **Jump in time**: a jump of the player counts for a log if it is seen between 1.2 s before the skier reaches it and 0.3 s after (tune); the skier then takes off exactly at the log.
   *Why the wide window:* from the sight of the log to a recognized jump takes the player and the vision about a second (guideline 20: judge "as seen minus the latency"); the game learns the latency of each player and shifts the window (clamped to 0–0.6 s).
 * **Off a kicker**, the flight is longer the faster the skier came (the tuck before pays off); the skier floats over a gap (a stream, a row of small trees, a sleeping badger's snow cave) and lands; in the air she does not steer.
   Behind a kicker, things of the story float in the air: only a jump reaches them.
-* **Without a jump**: over a kicker the skier rolls up and lands with a small automatic hop; at a log she stumbles over it and slows down (no tumble).
+* **Without a jump** at a log she stumbles over it and slows down (no tumble).
 * **On the flat**, a jump is a little hop, with a puff of snow: fun, and it shows the player that jumps are seen.
 * **Not too many**: at most one marked jump every 5 s (tune), few on the green runs.
-* **Quiet mode** (not on the start screen: the game is always with jumps; for now only the start option `--quiet`, later perhaps in the settings): no jumps are needed, the logs become kickers and every kicker hops by itself; for players who should not jump, and for flats with neighbours below.
+* **Quiet mode** (not on the start screen: the game is always with jumps; for now only the start option `--quiet`, later perhaps in the settings): no jumps are needed, every log jumps by itself as the kickers always do; for players who should not jump, and for flats with neighbours below.
 
 ### 6.5 The story of every mountain, and the things to pick up
 

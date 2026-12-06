@@ -70,18 +70,18 @@ const SKIER_RADIUS := 0.35
 ## The gravity in the air (a little more than the real one, for snappy jumps).
 const GRAVITY := 13.0
 
-## A jump of the player counts for a kicker or a log if seen this long before
-## the skier reaches it, or this long after (DESIGN.md, 6.4; tune).
+## A jump of the player counts for a log if seen this long before the skier
+## reaches it, or this long after (DESIGN.md, 6.4; tune). A kicker needs no
+## jump: it launches the skier by itself.
 const JUMP_BEFORE := 1.2
 const JUMP_AFTER := 0.3
 
 ## The upward speeds of the jumps, in m/s: off a kicker (plus a share of the
-## speed), over a log, a hop on the flat, and the automatic hop over a kicker.
+## speed), over a log, and a hop on the flat.
 const KICKER_LIFT := 3.6
 const KICKER_LIFT_PER_SPEED := 0.17
 const LOG_LIFT := 3.4
 const HOP_LIFT := 1.8
-const AUTO_HOP_LIFT := 2.2
 
 ## Spring boots turn a hop on the flat into a real jump.
 const SPRING_HOP_LIFT := 4.2
@@ -138,8 +138,8 @@ var buddy_joined := ""
 ## The skier's index (0: Leonie, 1: Leo).
 var skier := 0
 
-## In the quiet mode, no jumps are needed: every kicker and every log jumps
-## by itself (DESIGN.md, 6.4).
+## In the quiet mode, no jumps are needed: every log jumps by itself, as
+## every kicker always does (DESIGN.md, 6.4).
 var quiet := false
 
 var z := 0.0
@@ -184,7 +184,7 @@ var cloud_z := -INF
 ## The ghost of this run: the position every [constant GHOST_STEP] seconds.
 var trace := PackedVector2Array()
 
-## Whether the skier jumped off the last kicker or log on her own.
+## Whether the skier jumped over the last log on her own.
 var _jump_wanted_until := -INF
 var _passed_jumpable: RunThing = null
 var _passed_at := -INF
@@ -336,12 +336,13 @@ func _land() -> void:
     _airborne_jump = false
 
 
-## The player jumped: a jump in time for a kicker or a log ahead waits for
-## it; else the skier hops on the flat.
+## The player jumped: a jump in time for a log ahead waits for it; before a
+## kicker it does nothing (the kicker launches her anyway, and a hop now
+## would carry her over its lip); else the skier hops on the flat.
 func _on_jump() -> void:
-    # Late, just after a kicker or a log (maybe in its automatic hop): take off now.
+    # Late, just after a log: take off now.
     if _passed_jumpable != null and time - _passed_at <= JUMP_AFTER:
-        _take_off(_passed_jumpable, true)
+        _take_off(_passed_jumpable)
         _passed_jumpable = null
         return
     if airborne():
@@ -349,7 +350,8 @@ func _on_jump() -> void:
     var window := JUMP_BEFORE + abilities.jump_window_extra()
     for thing in track.things_between(z, z + speed * window + 0.1):
         if thing.jumpable() and absf(thing.x - x) <= thing.radius + SKIER_RADIUS + 1.5:
-            _jump_wanted_until = time + window
+            if thing.kind == RunThing.Kind.LOG:
+                _jump_wanted_until = time + window
             return
     var hop := HOP_LIFT
     if booster_left("springs") > 0.0:
@@ -359,19 +361,20 @@ func _on_jump() -> void:
     events.append(HOPPED)
 
 
-func _take_off(thing: RunThing, by_player: bool) -> void:
+func _take_off(thing: RunThing) -> void:
     var factor := abilities.jump_factor()
     if booster_left("springs") > 0.0:
         factor *= SPRING_FACTOR
     if thing.kind == RunThing.Kind.KICKER:
         lift = (KICKER_LIFT + KICKER_LIFT_PER_SPEED * speed) * factor
-        if not by_player:
-            lift = AUTO_HOP_LIFT
     else:
         lift = LOG_LIFT * factor
     height = 0.001
-    _airborne_jump = by_player
-    if by_player and not _jumps_done.has(thing):
+    _airborne_jump = true
+    if thing.kind == RunThing.Kind.KICKER:
+        events.append(JUMPED)
+        return
+    if not _jumps_done.has(thing):
         _jumps_done[thing] = true
         jumps_made += 1
         events.append(JUMPED)
@@ -395,7 +398,11 @@ func _meet_things(z_from: float, z_to: float) -> void:
 
     for thing in track.things_between(z_from, z_to):
         match thing.kind:
-            RunThing.Kind.KICKER, RunThing.Kind.LOG:
+            RunThing.Kind.KICKER:
+                # A kicker launches the skier by itself: no jump needed.
+                if absf(x - thing.x) <= thing.radius + SKIER_RADIUS and not airborne():
+                    _take_off(thing)
+            RunThing.Kind.LOG:
                 if absf(x - thing.x) > thing.radius + SKIER_RADIUS:
                     if not _jumps_done.has(thing):
                         _jumps_done[thing] = false
@@ -408,12 +415,10 @@ func _meet_things(z_from: float, z_to: float) -> void:
                     continue
                 if time <= _jump_wanted_until or quiet:
                     _jump_wanted_until = -INF
-                    _take_off(thing, true)
+                    _take_off(thing)
                 else:
                     _passed_jumpable = thing
                     _passed_at = time
-                    if thing.kind == RunThing.Kind.KICKER:
-                        _take_off(thing, false)
             _:
                 if thing.solid and thing != _last_hit and height < thing.height:
                     if absf(x - thing.x) < thing.radius + SKIER_RADIUS:
@@ -537,9 +542,10 @@ func _sample_ghost(dt: float) -> void:
         trace.append(Vector2(z, x))
 
 
-## How many jumps (kickers and logs) the level has.
+## How many jumps the player has to make: the logs (the kickers launch the
+## skier by themselves).
 func jump_count() -> int:
-    return track.count(RunThing.Kind.KICKER) + track.count(RunThing.Kind.LOG)
+    return track.count(RunThing.Kind.LOG)
 
 
 ## The stars of the run (DESIGN.md, 7.3): one for the bottom, one for the

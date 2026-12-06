@@ -29,12 +29,19 @@ const BOOSTER_COLORS := {
     "magnet": Color("c86ad8"),
 }
 
+## The painted animals: a strip of the frames of a walk (or a wing beat),
+## facing right, by the id of the animal (see [method _animal_strip]).
+const ANIMAL_FRAMES := 12
+const ANIMAL_FRAME_SECONDS := 0.09
+
 ## The haze of the far things and how much of it (0 near, up to 0.6 far).
 static var haze := Color("dfe9f5")
 static var fog := 0.0
 
 ## The seconds of the game, for what bobs and flaps.
 static var clock := 0.0
+
+static var _animal_strips := {}
 
 
 static func c(color: Color) -> Color:
@@ -566,6 +573,10 @@ static func animal(
     var detail := c(AnimalLooks.detail(id))
     var length := AnimalLooks.length(id)
     var height := AnimalLooks.height(id)
+    var strip := _animal_strip(id)
+    if strip != null:
+        _painted_animal(canvas, base, s, strip, id, facing, walking)
+        return
     if AnimalLooks.flies(id):
         var center := base + Vector2(0, -3.2) * s
         var flap := sin(clock * 9.0) * 0.5
@@ -613,6 +624,48 @@ static func animal(
         maxf(1.0, height * 0.035 * s),
         OUTLINE
     )
+
+
+## The strip of the painted animal [param id], or null while it is not
+## painted yet.
+static func _animal_strip(id: String) -> Texture2D:
+    if not _animal_strips.has(id):
+        var path := "res://scenes/run/view/animals/%s.png" % id
+        _animal_strips[id] = load(path) if ResourceLoader.exists(path) else null
+    return _animal_strips[id]
+
+
+static func _painted_animal(
+    canvas: CanvasItem,
+    base: Vector2,
+    s: float,
+    strip: Texture2D,
+    id: String,
+    facing: float,
+    walking: bool
+) -> void:
+    var frame_size := Vector2(strip.get_width() / float(ANIMAL_FRAMES), strip.get_height())
+    var flies := AnimalLooks.flies(id)
+    # The pictures show the whole animal: the antlers, the ears and the tail
+    # stand out of the body which the rules know.
+    var tall := maxf(AnimalLooks.height(id) * 1.9, 0.95)
+    if flies:
+        tall = AnimalLooks.length(id) * 2.0 * frame_size.y / frame_size.x
+    var size := Vector2(tall * frame_size.x / frame_size.y, tall) * s
+    var frame := 0
+    if walking or flies:
+        frame = int(clock / ANIMAL_FRAME_SECONDS) % ANIMAL_FRAMES
+    var lift := 3.2 if flies else 0.0
+    shadow(canvas, base, s, size.x / s * (0.5 if flies else 0.8))
+    var region := Rect2(Vector2(frame * frame_size.x, 0.0), frame_size)
+    var tint := Color.WHITE.lerp(haze, fog)
+    canvas.draw_set_transform(
+        base + Vector2(0.0, -lift * s), 0.0, Vector2(signf(facing + 0.001), 1.0)
+    )
+    canvas.draw_texture_rect_region(
+        strip, Rect2(Vector2(-size.x * 0.5, -size.y), size), region, tint
+    )
+    canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## An animal of the mountain which skis along (see [Buddy]): on two little
