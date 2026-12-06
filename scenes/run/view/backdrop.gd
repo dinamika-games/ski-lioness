@@ -21,13 +21,18 @@ static var _credits := {}
 ##
 ## A [param sun] callable(center: Vector2, radius: float) draws the sun in its
 ## place (the run paints it in its shader); without, it is a plain disc.
+##
+## The painted panorama spans the width of the area; a screen with a title
+## over the sky (the mountain screen) gives it a lower [param panorama_height]
+## instead, and then it repeats to the sides.
 static func draw(
     canvas: CanvasItem,
     area: Rect2,
     horizon: float,
     mountain: Mountain,
     shift: float,
-    sun := Callable()
+    sun := Callable(),
+    panorama_height := 0.0
 ) -> void:
     var sky := mountain.sky if mountain != null else Color("8fc4ec")
     var backdrop := mountain.backdrop if mountain != null else "round_peak"
@@ -47,7 +52,7 @@ static func draw(
     var number := mountain.number if mountain != null else 1
     var picture := panorama(mountain.id if mountain != null else "")
     if picture != null:
-        _panorama(canvas, area, horizon, shift * 0.25, picture)
+        _panorama(canvas, area, horizon, shift * 0.25, picture, panorama_height)
     # The sun: behind the drawn mountains, but in front of the sky of a photo.
     var sun_center := Vector2(
         area.position.x + area.size.x * 0.82, area.position.y + horizon * 0.25
@@ -92,21 +97,33 @@ static func credit(id: String) -> String:
 
 
 ## The panorama down to the horizon, repeating so it can slide forever (the
-## picture is joined with its mirror image, so it has no seam). One picture
-## spans the area: when it is too low for that, its top lies above the area.
-## Its top fades into the sky.
+## picture is joined with its mirror image, so it has no seam), the picture
+## itself in the middle when not slid. Unless [param fixed_height] is given,
+## one picture spans the area: when it is too low for that, its top lies above
+## the area. Its top fades into the sky.
 static func _panorama(
-    canvas: CanvasItem, area: Rect2, horizon: float, shift: float, picture: Texture2D
+    canvas: CanvasItem,
+    area: Rect2,
+    horizon: float,
+    shift: float,
+    picture: Texture2D,
+    fixed_height: float
 ) -> void:
     var single := picture.get_width() * 0.5 / picture.get_height()
     var bottom := area.position.y + horizon + 2.0
     var height := maxf(horizon + 2.0, area.size.x / single)
+    if fixed_height > 0.0:
+        height = fixed_height
     var width := height * single * 2.0
     var top := bottom - height
     var fade := top + height * FADE
-    var x := area.position.x + fposmod(shift, width) - width
+    var middle := (area.size.x - width * 0.5) * 0.5
+    var x := area.position.x + fposmod(middle + shift, width) - width
     var clear := Color(1, 1, 1, 0)
     var uv_fade := picture.get_height() * FADE
+    # A pixel in from the sides, or the filter blends in the other side of the
+    # picture and draws a seam between two copies.
+    var inset := 1.0 / picture.get_width()
     while x < area.end.x:
         canvas.draw_polygon(
             PackedVector2Array(
@@ -118,13 +135,20 @@ static func _panorama(
                 ]
             ),
             PackedColorArray([clear, clear, Color.WHITE, Color.WHITE]),
-            PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, FADE), Vector2(0, FADE)]),
+            PackedVector2Array(
+                [
+                    Vector2(inset, 0),
+                    Vector2(1.0 - inset, 0),
+                    Vector2(1.0 - inset, FADE),
+                    Vector2(inset, FADE)
+                ]
+            ),
             picture
         )
         canvas.draw_texture_rect_region(
             picture,
             Rect2(x, fade, width, bottom - fade),
-            Rect2(0, uv_fade, picture.get_width(), picture.get_height() - uv_fade)
+            Rect2(1.0, uv_fade, picture.get_width() - 2.0, picture.get_height() - uv_fade)
         )
         x += width
 

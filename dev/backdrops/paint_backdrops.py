@@ -126,6 +126,12 @@ def outlines(rgb: np.ndarray) -> np.ndarray:
     grey = grey.filter(ImageFilter.GaussianBlur(1.2))
     edges = np.asarray(grey.filter(ImageFilter.FIND_EDGES), dtype=np.float32) / 255.0
     mask = np.clip((edges - 0.05) / 0.1, 0.0, 1.0)
+    # The border of the picture is no edge: an outline there would show as a
+    # seam where the panorama meets its mirror image.
+    mask[:3, :] = 0.0
+    mask[-3:, :] = 0.0
+    mask[:, :3] = 0.0
+    mask[:, -3:] = 0.0
     line = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6))
     return np.asarray(line, dtype=np.float32) / 255.0
 

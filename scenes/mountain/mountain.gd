@@ -87,7 +87,9 @@ static func level_color(mountain: Mountain, level: int) -> Color:
 
 func draw_screen() -> void:
     var top := Rect2(0, 0, size.x, 500)
-    Backdrop.draw(self, top, 400.0, _mountain, 0.0)
+    # The panorama stays below the name and the country, low on the horizon,
+    # as on the run.
+    Backdrop.draw(self, top, 400.0, _mountain, 0.0, Callable(), 230.0)
     draw_rect(Rect2(0, 400, size.x, size.y - 400), Color(0.96, 0.98, 1.0, 0.8))
     # The photographer of the panorama, as the licence of the photo asks
     # (CREDITS.md lists the sources and the licences).
