@@ -34,6 +34,11 @@ const BOOSTER_COLORS := {
 const ANIMAL_FRAMES := 12
 const ANIMAL_FRAME_SECONDS := 0.09
 
+## Every painted buddy stands as tall as the skier, in metres (her model from
+## the feet to the top of the helmet), so that even a hare is a friend at her
+## side, not a speck.
+const BUDDY_TALL := 1.5
+
 ## The haze of the far things and how much of it (0 near, up to 0.6 far).
 static var haze := Color("dfe9f5")
 static var fog := 0.0
@@ -531,13 +536,10 @@ static func _strip(cache: Dictionary, folder: String, id: String) -> Texture2D:
     return cache[id]
 
 
-## The size of the painted buddy [param id] in metres, across and up.
-static func _buddy_size(id: String, strip: Texture2D) -> Vector2:
+## The size of a painted buddy from its [param strip] in metres, across and up.
+static func _buddy_size(strip: Texture2D) -> Vector2:
     var frame_size := Vector2(strip.get_width() / float(ANIMAL_FRAMES), strip.get_height())
-    var tall := maxf(maxf(AnimalLooks.length(id) * 1.1, AnimalLooks.height(id) * 1.9), 0.95)
-    if AnimalLooks.flies_along(id):
-        tall = AnimalLooks.length(id) * 2.0 * frame_size.y / frame_size.x
-    return Vector2(tall * frame_size.x / frame_size.y, tall)
+    return Vector2(BUDDY_TALL * frame_size.x / frame_size.y, BUDDY_TALL)
 
 
 ## Where the skis of the buddy [param id] are now, seen [param facing] (as
@@ -555,7 +557,7 @@ static func buddy_skis(id: String, facing: float, apart: float) -> Vector2:
     # Between two frames, so that the grooves curve instead of stepping.
     var at := clock / ANIMAL_FRAME_SECONDS
     var frame := int(at) % ANIMAL_FRAMES
-    var width := _buddy_size(id, strip).x
+    var width := _buddy_size(strip).x
     var skis := frames[frame].lerp(frames[(frame + 1) % ANIMAL_FRAMES], at - floorf(at))
     return Vector2(skis.x * width * signf(facing + 0.001), skis.y * width)
 
@@ -625,13 +627,12 @@ static func _painted_buddy(
     base: Vector2,
     s: float,
     strip: Texture2D,
-    id: String,
     lean: float,
     air: float,
     facing: float
 ) -> void:
     var frame_size := Vector2(strip.get_width() / float(ANIMAL_FRAMES), strip.get_height())
-    var size := _buddy_size(id, strip) * s
+    var size := _buddy_size(strip) * s
     shadow(canvas, base, s, size.x / s * 0.6)
     var frame := int(clock / ANIMAL_FRAME_SECONDS) % ANIMAL_FRAMES
     var region := Rect2(Vector2(frame * frame_size.x, 0.0), frame_size)
@@ -692,7 +693,7 @@ static func buddy(
 ) -> void:
     var strip := _strip(_buddy_strips, "buddies", id)
     if strip != null:
-        _painted_buddy(canvas, base, s, strip, id, lean, air, facing)
+        _painted_buddy(canvas, base, s, strip, lean, air, facing)
         return
     if AnimalLooks.flies_along(id):
         animal(canvas, base + Vector2(0, -(air - 3.2)) * s, s, id, facing, true)

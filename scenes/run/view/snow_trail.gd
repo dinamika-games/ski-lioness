@@ -123,7 +123,10 @@ func _skis_of(run: SkiRun) -> Skis:
     skis.z = run.z
     skis.x = run.x
     skis.on_snow = not run.airborne() and run.tumbling <= 0.0
-    skis.going = skis.on_snow and not run.finished and run.speed >= 1.0
+    # NOTE (mristin):
+    # A run waiting at the start already has its speed, but its clock stands
+    # still: no powder until it starts.
+    skis.going = skis.on_snow and not run.finished and run.time > 0.0 and run.speed >= 1.0
     skis.steer = run.steer
     skis.tuck = run.tuck
     skis.speed = run.speed

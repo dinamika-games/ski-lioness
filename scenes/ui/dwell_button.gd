@@ -2,10 +2,10 @@ class_name DwellButton
 extends Control
 
 ## A big card of the screens, which a hand clicks by holding its cursor (see
-## [HandCursor]) still over it for [constant DWELL_SECONDS]: a ring fills
-## around the cursor meanwhile (DESIGN.md, 5.6). The mouse clicks it, too, and
-## so does the keyboard: the [member key] (e.g., 1 to 6), or Enter when it is
-## the only card.
+## [HandCursor]) still over it for [constant DWELL_SECONDS]: frost creeps
+## around the card meanwhile and snow piles up in it (dwell_frost.gdshader;
+## DESIGN.md, 5.6). The mouse clicks it, too, and so does the keyboard: the
+## [member key] (e.g., 1 to 6), or Enter when it is the only card.
 ##
 ## The card shows a title, an optional detail (a second line), an optional
 ## colour (a band at the top), optional stars, and an optional drawing (a
@@ -17,6 +17,11 @@ signal pressed
 const DWELL_SECONDS := 2.0
 
 const _GROW := 6.0
+
+## The frost lies this far around the card, in pixels.
+const _FROST_MARGIN := 26.0
+
+const _FROST := preload("res://scenes/ui/dwell_frost.gdshader")
 const _PAPER := Color("fffaf0")
 const _PAPER_OFF := Color("d8d0c0")
 const _INK := Color("1e2a3a")
@@ -40,6 +45,7 @@ var key := KEY_NONE
 var progress := 0.0
 
 var _mouse_inside := false
+var _frost: ColorRect = null
 
 
 static func make(card_title: String, card_size: Vector2, on_pressed: Callable) -> DwellButton:
@@ -55,6 +61,12 @@ func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_STOP
     mouse_entered.connect(func() -> void: _mouse_inside = true)
     mouse_exited.connect(func() -> void: _mouse_inside = false)
+    _frost = ColorRect.new()
+    _frost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _frost.material = ShaderMaterial.new()
+    (_frost.material as ShaderMaterial).shader = _FROST
+    _frost.visible = false
+    add_child(_frost)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -82,7 +94,22 @@ func _process(delta: float) -> void:
             press()
     else:
         progress = 0.0
+    _show_frost()
     queue_redraw()
+
+
+## Frost and snow on the card, as far as the dwell came.
+func _show_frost() -> void:
+    _frost.visible = progress > 0.0
+    if not _frost.visible:
+        return
+    var rect := Rect2(Vector2.ZERO, size).grow(_FROST_MARGIN)
+    _frost.position = rect.position
+    _frost.size = rect.size
+    var material := _frost.material as ShaderMaterial
+    material.set_shader_parameter("progress", progress)
+    material.set_shader_parameter("size", rect.size)
+    material.set_shader_parameter("margin", _FROST_MARGIN)
 
 
 func press() -> void:

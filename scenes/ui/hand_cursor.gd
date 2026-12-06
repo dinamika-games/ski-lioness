@@ -251,19 +251,9 @@ func _exit_tree() -> void:
     by_hand = false
 
 
-## A cursor: a red ski glove with a white cuff, and the ring of the dwell.
+## A cursor: a red ski glove with a white cuff. (The dwell shows on the card
+## itself, as frost and snow: see DwellButton.)
 func _draw() -> void:
-    for hand in _hands:
-        if is_instance_valid(hand.stuck) and hand.stuck.progress > 0.0:
-            draw_arc(
-                hand.cursor,
-                52.0,
-                -PI / 2.0,
-                -PI / 2.0 + TAU * hand.stuck.progress,
-                48,
-                Color("f2c14e"),
-                10.0
-            )
     for point in cursors:
         draw_circle(point + Vector2(3, 4), 30.0, Color(0, 0, 0, 0.35))
         draw_circle(point, 30.0, Color("d83a3a"))

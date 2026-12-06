@@ -6,6 +6,9 @@ extends Screen
 
 var _players_button: DwellButton = null
 
+## Leonie and Leo as on the run (see SkierModel), swaying on the snow.
+var _models: Array[SkierModel] = []
+
 
 func build() -> void:
     # TRANSLATORS: the start screen: the main mode, around the world
@@ -18,6 +21,10 @@ func build() -> void:
     # TRANSLATORS: the start screen: quit the game
     var quit := card(tr("Quit"), _on_quit, Vector2(220, 250))
     add_row([tour, free, _players_button, quit] as Array[DwellButton], 640.0)
+    for skier in 2:
+        var model := SkierModel.new(skier)
+        add_child(model)
+        _models.append(model)
     _update_cards()
 
 
@@ -61,28 +68,14 @@ func draw_screen() -> void:
     Drawings.fog = 0.0
     Drawings.clock = Time.get_ticks_msec() / 1000.0
     var lean := sin(Drawings.clock * 1.3)
-    Drawings.skier(
-        self,
-        Vector2(size.x * 0.5 - 120, 540),
-        150.0,
-        0,
-        lean,
-        0.3,
-        0.0,
-        0.0,
-        Game.tour.abilities[0]
-    )
+    var places: Array[float] = [0.0]
     if Game.players == 2:
-        Drawings.skier(
-            self,
-            Vector2(size.x * 0.5 + 120, 540),
-            150.0,
-            1,
-            -lean,
-            0.3,
-            0.0,
-            0.0,
-            Game.tour.abilities[1]
-        )
+        places = [-120.0, 120.0]
+    for skier in places.size():
+        # Leo sways the other way.
+        var sway := lean if skier == 0 else -lean
+        var model := _models[skier]
+        model.pose(sway * 0.6, 0.3, sway * 0.25, 0.0)
+        model.draw_on(self, Vector2(size.x * 0.5 + places[skier], 540), 150.0, 0.0)
     # TRANSLATORS: the title of the game on the start screen, at most 30 characters
     draw_title(tr("Ski Lioness"), 150.0, 110)
