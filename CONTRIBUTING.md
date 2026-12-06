@@ -74,6 +74,19 @@ dotnet run --project dev/stance/replay -- [--every 6] [--no-legs] [--set SpineSh
 `--set` overrides a tuning number of `SkiStanceMeter` (compare a reading with and without a change), and `--no-legs` drops the knees and the ankles, as a laptop camera often misses them.
 Recordings are never committed.
 
+## Panoramas of the mountains
+
+The horizon of every mountain is painted over from a free photo (CC0, CC BY or CC BY-SA, never ND).
+The photos lie in `dev/backdrops/photos/<mountain>/`, their sources and licences in `dev/backdrops/SOURCES.md`, and the strip cut out of each in `dev/backdrops/panoramas.json`.
+To paint them again (e.g., after changing a strip or adding a photo):
+
+```
+venv/bin/python dev/backdrops/paint_backdrops.py dev/backdrops/photos scenes/run/view/backdrops
+```
+
+It writes the painted panoramas, `scenes/run/view/backdrops/credits.json` (the credit the mountain screen shows) and `CREDITS.md`; a new picture needs `mipmaps/generate=true` in its `.import`.
+With `--all` it paints every photo whole into another folder, to choose from.
+
 ## Checks before a pull request
 
 `dev/continuous_integration/precommit.py` is the one entry point for every check, locally and in CI.

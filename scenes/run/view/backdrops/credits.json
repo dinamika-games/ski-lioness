@@ -1,0 +1,142 @@
+{
+  "hoch_ybrig": {
+    "author": "Patrick Nouhailler",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hoch-Ybrig_-_panoramio_(100).jpg",
+    "non_commercial": false
+  },
+  "davos": {
+    "author": "Tiob",
+    "licence": "CC0",
+    "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Jakobshorn_von_Parsenn.JPG",
+    "non_commercial": false
+  },
+  "zermatt": {
+    "author": "Samuel Zeller",
+    "licence": "CC0",
+    "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Zermatt_(Unsplash).jpg",
+    "non_commercial": false
+  },
+  "kopaonik": {
+    "author": "Kristina Vuck",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Nacionalni_park_Kopaonik_03.jpg",
+    "non_commercial": false
+  },
+  "jahorina": {
+    "author": "Zmajoliki",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pogled_sa_Jahorine_03.jpg",
+    "non_commercial": false
+  },
+  "parnassos": {
+    "author": "Chavakismanolis",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mt._Parnassus-%CE%A0%CE%B1%CF%81%CE%BD%CE%B1%CF%83%CF%83%CF%8C%CF%82_%CE%BC%CE%B5_%CF%87%CE%B9%CF%8C%CE%BD%CE%B9%CE%B1.jpg",
+    "non_commercial": false
+  },
+  "cedars": {
+    "author": "ALBA-BALAMAND",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kornet_Al_Sawda_Mountain,_Lebanon_-_Photography_by_Wissam_Shekhani_-_November_2011.jpg",
+    "non_commercial": false
+  },
+  "oukaimeden": {
+    "author": "China Crisis",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Jbel.Oukaimeden.jpg",
+    "non_commercial": false
+  },
+  "afriski": {
+    "author": "Paramente Phamotse",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Snow_Maloti_-_panoramio.jpg",
+    "non_commercial": false
+  },
+  "shymbulak": {
+    "author": "Matti Blume",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Talgar_Pass,_Shymbulak,_Almaty_(P1180195-Pano).jpg",
+    "non_commercial": false
+  },
+  "karakol": {
+    "author": "Dan Lundberg",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "source": "https://www.flickr.com/photos/9508280@N07/15635732194",
+    "non_commercial": false
+  },
+  "chongli": {
+    "author": "tacowitte",
+    "licence": "CC BY 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://www.flickr.com/photos/31817492@N00/4391142555",
+    "non_commercial": false
+  },
+  "niseko": {
+    "author": "ほくなん",
+    "licence": "Public domain",
+    "licence_url": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Mt_Youtei_Hokkaido_Japan.jpg",
+    "non_commercial": false
+  },
+  "thredbo": {
+    "author": "Cybergothiche",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kosciuszko_Walking_Track.jpg",
+    "non_commercial": false
+  },
+  "remarkables": {
+    "author": "Bernard Spragg. NZ from Christchurch, New Zealand",
+    "licence": "CC0",
+    "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Remarkables._Queenstown_NZ_(8167990319).jpg",
+    "non_commercial": false
+  },
+  "portillo": {
+    "author": "PeladínSinOlfato",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Laguna_del_Inca_-_Portillo.JPG",
+    "non_commercial": false
+  },
+  "las_lenas": {
+    "author": "Calamarcito",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cordillera_Las_Le%C3%B1as.jpg",
+    "non_commercial": false
+  },
+  "cerro_catedral": {
+    "author": "Matiasmehdi",
+    "licence": "Public domain",
+    "licence_url": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Cerro_Catedral,_Argentina.jpg",
+    "non_commercial": false
+  },
+  "jackson_hole": {
+    "author": "GrandTetonNPS",
+    "licence": "Public domain",
+    "licence_url": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Teton_Range_Winter_(54485610339).jpg",
+    "non_commercial": false
+  },
+  "whistler": {
+    "author": "Arturo Mann",
+    "licence": "Public domain",
+    "licence_url": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Blackcomb_Whistler.jpg",
+    "non_commercial": false
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "_comment": "The panorama of every mountain: the photo (in the folder of the photos, see paint_backdrops.py) and the box cut out of it, as fractions of its width and height (left, top, right, bottom). The game shows it between the top of the screen and the horizon, about a third of the screen, so the box is a wide, low strip (about 5:1, so that one copy spans the screen): the skyline low in it, with about a third of sky above, and no people, animals, signs, lifts or houses in front. The sources and the licences are in SOURCES.md next to this file.",
+  "hoch_ybrig": {"photo": "hoch_ybrig_2", "box": [0, 0.1, 1, 0.37]},
+  "davos": {"photo": "davos_1", "box": [0, 0.1, 1, 0.37]},
+  "zermatt": {"photo": "zermatt_1", "box": [0, 0.38, 1, 0.68]},
+  "kopaonik": {"photo": "kopaonik_2", "box": [0, 0.53, 1, 0.8]},
+  "jahorina": {"photo": "jahorina_1", "box": [0, 0.47, 1, 0.77]},
+  "parnassos": {"photo": "parnassos_3", "box": [0, 0.12, 1, 0.42]},
+  "cedars": {"photo": "cedars_4", "box": [0, 0.2, 1, 0.7]},
+  "oukaimeden": {"photo": "oukaimeden_2", "box": [0, 0.15, 1, 0.73]},
+  "afriski": {"photo": "afriski_4", "box": [0, 0.3, 0.96, 0.68]},
+  "shymbulak": {"photo": "shymbulak_1", "box": [0, 0.02, 1, 0.38]},
+  "karakol": {"photo": "karakol_3", "box": [0, 0, 1, 0.42]},
+  "chongli": {"photo": "chongli_2", "box": [0, 0.08, 1, 0.47]},
+  "niseko": {"photo": "niseko_1", "box": [0, 0.4, 1, 0.7]},
+  "thredbo": {"photo": "thredbo_1", "box": [0.38, 0.12, 1, 0.69]},
+  "remarkables": {"photo": "remarkables_1", "box": [0, 0.34, 1, 0.64]},
+  "portillo": {"photo": "portillo_3", "box": [0, 0.1, 1, 0.43]},
+  "las_lenas": {"photo": "las_lenas_1", "box": [0, 0.28, 1, 0.58]},
+  "cerro_catedral": {"photo": "cerro_catedral_1", "box": [0, 0.3, 1, 0.57]},
+  "jackson_hole": {"photo": "jackson_hole_1", "box": [0, 0.2, 1, 0.5]},
+  "whistler": {"photo": "whistler_1", "box": [0, 0.16, 1, 0.46]}
+}

@@ -1,10 +1,18 @@
 class_name Backdrop
 extends RefCounted
 
-## The horizon of a mountain, until it is painted: the sky, the far peaks with
-## the landmark of the mountain, and the near hills with their trees, in layers
-## which slide sideways at different speeds in the curves (DESIGN.md, 6.1).
-## The run, the mountain screen and the lift share it.
+## The horizon of a mountain: the sky, the far mountains, and the near hills
+## with their trees, in layers which slide sideways at different speeds in the
+## curves (DESIGN.md, 6.1). The far mountains are the real ones, painted over
+## from a photo (scenes/run/view/backdrops/<id>.jpg, made by
+## dev/backdrops/paint_backdrops.py), or else drawn: peaks with the landmark
+## of the mountain. The run, the mountain screen and the lift share it.
+
+## The top of a panorama fades into the sky over this share of its height.
+const FADE := 0.25
+
+static var _panoramas := {}
+static var _credits := {}
 
 
 ## Draw the backdrop over the [param area], with the horizon at
@@ -37,7 +45,10 @@ static func draw(
             top.lerp(bottom, float(k) / bands)
         )
     var number := mountain.number if mountain != null else 1
-    # The sun.
+    var picture := panorama(mountain.id if mountain != null else "")
+    if picture != null:
+        _panorama(canvas, area, horizon, shift * 0.25, picture)
+    # The sun: behind the drawn mountains, but in front of the sky of a photo.
     var sun_center := Vector2(
         area.position.x + area.size.x * 0.82, area.position.y + horizon * 0.25
     )
@@ -46,13 +57,76 @@ static func draw(
         sun.call(sun_center, sun_radius)
     else:
         canvas.draw_circle(sun_center, sun_radius, Color(1.0, 0.98, 0.85, 0.9))
-    var far := Color("8aa0c0").lerp(sky, 0.35)
-    _ridge(canvas, area, horizon, shift * 0.25, area.size.y * 0.16, number, far, 7)
-    _landmark(canvas, area, horizon, shift * 0.25, backdrop, sky)
+    if picture == null:
+        var far := Color("8aa0c0").lerp(sky, 0.35)
+        _ridge(canvas, area, horizon, shift * 0.25, area.size.y * 0.16, number, far, 7)
+        _landmark(canvas, area, horizon, shift * 0.25, backdrop, sky)
     var near := Color("e8f0f8")
     _ridge(canvas, area, horizon, shift * 0.6, area.size.y * 0.07, number + 50, near, 5)
     if mountain != null and mountain.trees != "none":
         _tree_line(canvas, area, horizon, shift * 0.6, number, mountain.trees)
+
+
+## The painted panorama of the mountain of [param id], or null if it has none.
+static func panorama(id: String) -> Texture2D:
+    if not _panoramas.has(id):
+        var path := "res://scenes/run/view/backdrops/%s.jpg" % id
+        _panoramas[id] = load(path) if id != "" and ResourceLoader.exists(path) else null
+    return _panoramas[id]
+
+
+## Who took the photo of the panorama of the mountain of [param id], and under
+## which licence, as one line ("" if it has none), as the licence of the
+## photo asks.
+static func credit(id: String) -> String:
+    if _credits.is_empty():
+        var file := FileAccess.open("res://scenes/run/view/backdrops/credits.json", FileAccess.READ)
+        if file != null:
+            var data: Variant = JSON.parse_string(file.get_as_text())
+            if data is Dictionary:
+                _credits = data
+    if not _credits.has(id):
+        return ""
+    var entry: Dictionary = _credits[id]
+    return "%s, %s" % [str(entry.get("author", "")), str(entry.get("licence", ""))]
+
+
+## The panorama down to the horizon, repeating so it can slide forever (the
+## picture is joined with its mirror image, so it has no seam). One picture
+## spans the area: when it is too low for that, its top lies above the area.
+## Its top fades into the sky.
+static func _panorama(
+    canvas: CanvasItem, area: Rect2, horizon: float, shift: float, picture: Texture2D
+) -> void:
+    var single := picture.get_width() * 0.5 / picture.get_height()
+    var bottom := area.position.y + horizon + 2.0
+    var height := maxf(horizon + 2.0, area.size.x / single)
+    var width := height * single * 2.0
+    var top := bottom - height
+    var fade := top + height * FADE
+    var x := area.position.x + fposmod(shift, width) - width
+    var clear := Color(1, 1, 1, 0)
+    var uv_fade := picture.get_height() * FADE
+    while x < area.end.x:
+        canvas.draw_polygon(
+            PackedVector2Array(
+                [
+                    Vector2(x, top),
+                    Vector2(x + width, top),
+                    Vector2(x + width, fade),
+                    Vector2(x, fade)
+                ]
+            ),
+            PackedColorArray([clear, clear, Color.WHITE, Color.WHITE]),
+            PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, FADE), Vector2(0, FADE)]),
+            picture
+        )
+        canvas.draw_texture_rect_region(
+            picture,
+            Rect2(x, fade, width, bottom - fade),
+            Rect2(0, uv_fade, picture.get_width(), picture.get_height() - uv_fade)
+        )
+        x += width
 
 
 ## A ridge of peaks along the horizon, repeating so it can slide forever.

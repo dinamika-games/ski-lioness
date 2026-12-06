@@ -89,6 +89,33 @@ func draw_screen() -> void:
     var top := Rect2(0, 0, size.x, 500)
     Backdrop.draw(self, top, 400.0, _mountain, 0.0)
     draw_rect(Rect2(0, 400, size.x, size.y - 400), Color(0.96, 0.98, 1.0, 0.8))
+    # The photographer of the panorama, as the licence of the photo asks
+    # (CREDITS.md lists the sources and the licences).
+    var photo := Backdrop.credit(_mountain.id)
+    if photo != "":
+        # TRANSLATORS: under the painted panorama, e.g., "Painted after a photo by Tiob, CC0"
+        var credit := tr("Painted after a photo by {credit}").format({"credit": photo})
+        var at := Vector2(0, 366)
+        var font_size := 16
+        draw_string_outline(
+            ThemeDB.fallback_font,
+            at,
+            credit,
+            HORIZONTAL_ALIGNMENT_RIGHT,
+            size.x - 16,
+            font_size,
+            4,
+            Color(0.12, 0.17, 0.3, 0.6)
+        )
+        draw_string(
+            ThemeDB.fallback_font,
+            at,
+            credit,
+            HORIZONTAL_ALIGNMENT_RIGHT,
+            size.x - 16,
+            font_size,
+            Color(1, 1, 1, 0.9)
+        )
     draw_title(tr(_mountain.name), 100.0, 72)
     var font := ThemeDB.fallback_font
     draw_string(
