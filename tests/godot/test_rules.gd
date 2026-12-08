@@ -125,7 +125,7 @@ func _ski(track: Track, name: String, tucking: bool) -> void:
         _expect(track.fog_at(middle) == 1.0, "%s: no thick fog in a patch" % name)
 
 
-## Bumping into an animal is no crash: the animal leaps aside.
+## Bumping into an animal is a crash, and the animal leaps aside.
 func _check_animal_bump() -> void:
     var track := LevelMaker.level_of(Mountain.by_id("davos"), 1)
     var run := SkiRun.new(track, Abilities.new(), 0)
@@ -141,7 +141,7 @@ func _check_animal_bump() -> void:
     run.speed = 8.0
     for _k in 30:
         run.step(DT, 0.0, 0.0, false)
-    _expect(run.crashes == 0, "bumping into an animal was a crash")
+    _expect(run.crashes == 1, "bumping into an animal was no crash")
     _expect(
         animal.animal_state == RunThing.AnimalState.LEAPING, "the bumped animal did not leap aside"
     )

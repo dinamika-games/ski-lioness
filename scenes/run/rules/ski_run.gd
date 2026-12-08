@@ -98,14 +98,24 @@ const KICKER_LENGTH := 4.5
 const KICKER_LIP := 0.8
 
 ## The upward speeds of the jumps, in m/s: off a kicker (plus a share of the
-## speed), over a log, and a hop on the flat.
-const KICKER_LIFT := 3.6
+## speed), over a log, and a hop on the flat (2026-12-08: a jump over a log
+## rose 0.5 m, lower than the painted log; now 1.4 m, with the hang time).
+const KICKER_LIFT := 5.0
 const KICKER_LIFT_PER_SPEED := 0.17
-const LOG_LIFT := 3.4
-const HOP_LIFT := 3.0
+const LOG_LIFT := 6.0
+const HOP_LIFT := 4.2
+
+## A jump over a log takes off this long before the log, so that she flies
+## over it near the top of her arc (2026-12-08: she took off at the log and
+## crossed it on the snow).
+const LOG_LEAD := 0.45
+
+## A fall over a log or a rock tosses her up at this speed (m/s), as she
+## trips.
+const TRIP_LIFT := 3.0
 
 ## Spring boots turn a hop on the flat into a real jump.
-const SPRING_HOP_LIFT := 5.0
+const SPRING_HOP_LIFT := 6.5
 const SPRING_FACTOR := 1.3
 
 ## A tumble lasts this long; then the skier stands up past the obstacle at
@@ -138,9 +148,6 @@ const EASE_STRETCH := 200.0
 ## lower in the air reaches them.
 const AIR_ITEM_HEIGHT := 1.6
 
-## A skier who bumps into an animal keeps this share of her speed; the
-## animal leaps aside (no crash: the animals are friends).
-const ANIMAL_BUMP_KEEP := 0.6
 const AIR_REACH := 0.9
 
 ## Pick-ups are taken this close; the magnet pulls from further.
@@ -264,6 +271,9 @@ func step(dt: float, steer_in: float, tuck_in: float, jumped: bool) -> void:
     if tumbling > 0.0:
         tumbling -= dt
         _slide(dt)
+        if airborne():
+            lift -= GRAVITY * dt
+            height = maxf(0.0, height + lift * dt)
         if tumbling <= 0.0:
             _stand_up()
         _sample_ghost(dt)
@@ -457,6 +467,16 @@ func _meet_things(z_from: float, z_to: float) -> void:
                 if not high or height >= thing.height - AIR_REACH:
                     _pick(thing)
 
+    # A jump wanted for a log ahead takes off a little before it.
+    if not airborne() and (time <= _jump_wanted_until or quiet):
+        for thing in track.things_between(z_to, z_to + speed * LOG_LEAD):
+            if thing.kind != RunThing.Kind.LOG or _jumps_done.has(thing):
+                continue
+            if absf(x - thing.x) <= thing.radius + SKIER_RADIUS:
+                _jump_wanted_until = -INF
+                _take_off(thing)
+                break
+
     for thing in track.things_between(z_from, z_to):
         match thing.kind:
             RunThing.Kind.KICKER:
@@ -478,6 +498,8 @@ func _meet_things(z_from: float, z_to: float) -> void:
                     if not _jumps_done.has(thing):
                         _jumps_done[thing] = false
                         jumps_missed += 1
+                    continue
+                if airborne() and _jumps_done.get(thing, false):
                     continue
                 if airborne() and height > thing.height:
                     if not _jumps_done.has(thing):
@@ -531,12 +553,13 @@ func _pick(thing: RunThing) -> void:
 
 func _hit(thing: RunThing) -> void:
     _last_hit = thing
-    if thing.kind == RunThing.Kind.ANIMAL:
-        speed *= ANIMAL_BUMP_KEEP
+    # NOTE (mristin):
+    # A wild animal knocks her over, as a tree (2026-12-08: a bump, which
+    # only slowed her, looked as if she skied through it); it leaps aside.
+    var animal := thing.kind == RunThing.Kind.ANIMAL
+    if animal:
         thing.animal_state = RunThing.AnimalState.LEAPING
         thing.solid = false
-        events.append(ANIMAL_BUMPED)
-        return
     if booster_left("mitten") > 0.0:
         boosters.erase("mitten")
         speed *= 0.6
@@ -548,6 +571,8 @@ func _hit(thing: RunThing) -> void:
         else:
             x = thing.x + away * (thing.radius + SKIER_RADIUS + 0.4)
         events.append(BOUNCED)
+        if animal:
+            events.append(ANIMAL_BUMPED)
         return
     crashes += 1
     events.append(CRASHED)
@@ -557,6 +582,12 @@ func _hit(thing: RunThing) -> void:
     height = 0.0
     lift = 0.0
     heading = 0.0
+    # She trips over a log or a rock and is tossed up a little.
+    if thing.kind == RunThing.Kind.LOG or thing.kind == RunThing.Kind.ROCK:
+        height = 0.001
+        lift = TRIP_LIFT
+    if animal:
+        events.append(ANIMAL_BUMPED)
     _crash_times.append(time)
     while not _crash_times.is_empty() and time - _crash_times[0] > EASE_SECONDS:
         _crash_times.pop_front()

@@ -2,10 +2,10 @@ class_name Buddy
 extends RefCounted
 
 ## An animal of the mountain which skis along with a skier for a while
-## (DESIGN.md, 6.3): it comes from behind, skis beside her, hops over the jumps
-## with her, waves, and speeds off ahead; then the next animal of the
-## mountain comes. Birds fly along instead. A buddy is only company: it hits
-## nothing and nothing hits it.
+## (DESIGN.md, 6.3): it comes from behind, skis beside her, hops over the logs,
+## steers around the trees and the rocks, waves, and speeds off ahead; then
+## the next animal of the mountain comes. Birds fly along instead. A buddy is
+## only company: it hits nothing and nothing hits it.
 ##
 ## [method step] follows the skier; [member Buddies] picks the animals.
 
@@ -24,9 +24,16 @@ const GONE_AHEAD := 70.0
 const LEAD := 4.5
 const SIDE := 2.8
 
-## A hop over a jump lasts this long and goes this high.
-const HOP_SECONDS := 0.7
-const HOP_HEIGHT := 1.3
+## A hop over a jump lasts this long and goes this high; it takes off half
+## the hop before the jump, so that it is at the top over a log (2026-12-08:
+## it took off at the log and skied through it).
+const HOP_SECONDS := 0.9
+const HOP_HEIGHT := 1.6
+
+## It steers around the trees and the rocks this far ahead, keeping this
+## much room beside their foot, in metres (2026-12-08: it skied through them).
+const LOOK_AHEAD := 10.0
+const ROOM := 0.7
 
 ## It carves turns across its line, this far to each side in metres, at
 ## this pace (radians a second).
@@ -112,6 +119,8 @@ func step(dt: float, track: Track, skier_z: float, skier_x: float) -> void:
         side = -side
     var wanted := line + side * SIDE + WEAVE * sin(_time * WEAVE_PACE)
     wanted = clampf(wanted, -track.half_width + 0.5, track.half_width - 0.5)
+    if not flies:
+        wanted = _around_obstacles(track, wanted)
     var before := x
     x = lerpf(x, wanted, minf(1.0, 3.0 * dt))
     var across := (x - before) / maxf(dt, 0.001)
@@ -122,8 +131,10 @@ func step(dt: float, track: Track, skier_z: float, skier_x: float) -> void:
         height = FLIGHT_HEIGHT + 0.3 * sin(_time * 2.2)
         return
     if _hop <= 0.0:
-        for thing in track.things_between(_last_z, z):
-            if thing.jumpable():
+        var speed := maxf(0.0, z - _last_z) / maxf(dt, 0.001)
+        var lead := speed * HOP_SECONDS * 0.5
+        for thing in track.things_between(_last_z + lead, z + lead):
+            if thing.jumpable() and absf(thing.x - x) <= thing.radius + 1.0:
                 _hop = HOP_SECONDS
                 break
     if _hop > 0.0:
@@ -131,6 +142,27 @@ func step(dt: float, track: Track, skier_z: float, skier_x: float) -> void:
         height = HOP_HEIGHT * sin(PI * (1.0 - _hop / HOP_SECONDS))
     else:
         height = 0.0
+
+
+## The line across near [param wanted] which keeps clear of the trees and
+## the rocks ahead: around each one in the way, to the side the line is
+## already on.
+func _around_obstacles(track: Track, wanted: float) -> float:
+    var line := wanted
+    for thing in track.things_between(z - 1.0, z + LOOK_AHEAD):
+        if thing.kind != RunThing.Kind.TREE and thing.kind != RunThing.Kind.ROCK:
+            continue
+        var clear := thing.radius + ROOM
+        if absf(line - thing.x) >= clear:
+            continue
+        var away := signf(line - thing.x)
+        if away == 0.0:
+            away = side
+        var there := thing.x + away * clear
+        if absf(there) > track.half_width - 0.5:
+            there = thing.x - away * clear
+        line = there
+    return line
 
 
 ## Which animal skis along next with a skier, and when.
