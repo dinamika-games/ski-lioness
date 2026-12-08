@@ -28,6 +28,18 @@ const DRILL_SECONDS := 55.0
 ## A drill done this well gives a medal.
 const DRILL_WELL := 0.7
 
+## The painted card of the story at the start gate, with where its medallion
+## and its panel for the text lie, as fractions of its size (the radius of the
+## medallion as a fraction of its width).
+const STORY_CARD: Texture2D = preload("res://scenes/run/view/story_card.png")
+
+## Leonie at the start gate, behind the card of the story; it fades out in the
+## last second of the countdown, so that the run shows before the start.
+const STORY_BACKGROUND: Texture2D = preload("res://scenes/run/view/story_background.jpg")
+const MEDALLION_CENTER := Vector2(0.177, 0.597)
+const MEDALLION_RADIUS := 0.082
+const TEXT_AREA := Rect2(0.30, 0.30, 0.64, 0.56)
+
 var _tracks: Array[Track] = []
 var _runs: Array[SkiRun] = []
 var _views: Array[RoadView] = []
@@ -496,11 +508,13 @@ func _quit() -> void:
 
 func _draw_hud() -> void:
     var font := ThemeDB.fallback_font
+    _draw_story_background()
     var half := size.x / _runs.size()
     for skier in _runs.size():
         var run := _runs[skier]
         var left := half * skier
-        _draw_corner(Vector2(left + 24, 24), run)
+        if not _story_told():
+            _draw_corner(Vector2(left + 24, 24), run)
         var y := size.y * 0.2
         for message: Array in _messages[skier]:
             var alpha := clampf(float(message[1]) / 0.4, 0.0, 1.0)
@@ -545,7 +559,7 @@ func _draw_hud() -> void:
                     # TRANSLATORS: the pause after the player left the picture
                     title = tr("Step back in to ski on!")
                 _draw_banner(title)
-    if _phase == Phase.START or _phase == Phase.COUNTDOWN:
+    if _story_told():
         _draw_story()
 
 
@@ -570,56 +584,91 @@ func _practice_text() -> String:
     return tr("Jump!")
 
 
-## The friend of the mountain asks for help at the start (DESIGN.md, 6.5).
+## The friend of the mountain asks for help at the start (DESIGN.md, 6.5),
+## on a painted card: the thing to collect in the medallion on the left, the
+## story on the panel on the right.
 func _draw_story() -> void:
     var mountain := _tracks[0].mountain
-    if Game.skiing == Game.Skiing.DRILL:
-        return
     var font := ThemeDB.fallback_font
-    var rect := Rect2(size.x * 0.15, size.y * 0.5, size.x * 0.7, 190)
-    _hud.draw_rect(rect, Color(1, 1, 1, 0.88))
-    _hud.draw_rect(rect, Screen.INK, false, 3.0)
+    var width := size.x * 0.66
+    var height := width * STORY_CARD.get_height() / STORY_CARD.get_width()
+    var rect := Rect2((size.x - width) * 0.5, size.y - height - 24, width, height)
+    _hud.draw_texture_rect(STORY_CARD, rect, false)
     Drawings.fog = 0.0
     Items.icon(
         _hud,
-        rect.position + Vector2(80, 95),
-        50.0,
+        rect.position + rect.size * MEDALLION_CENTER,
+        width * MEDALLION_RADIUS * 0.7,
         mountain.item,
         mountain.item_color,
         Items.painting(mountain.id)
     )
-    var lines := DwellButton._wrap(font, tr(mountain.story_intro), rect.size.x - 200, 34)
-    var y := rect.position.y + 60
+    var text := Rect2(rect.position + rect.size * TEXT_AREA.position, rect.size * TEXT_AREA.size)
+    var font_size := 36
+    var line_height := 48.0
+    var lines := DwellButton._wrap(font, tr(mountain.story_intro), text.size.x, font_size)
+    var y := text.get_center().y - line_height * lines.size() * 0.5 + font_size * 0.95
     for line in lines:
         _hud.draw_string(
             font,
-            Vector2(rect.position.x + 160, y),
+            Vector2(text.position.x, y),
             line,
-            HORIZONTAL_ALIGNMENT_LEFT,
-            -1,
-            34,
+            HORIZONTAL_ALIGNMENT_CENTER,
+            text.size.x,
+            font_size,
             Screen.INK
         )
-        y += 44
+        y += line_height
 
 
+## Whether the story is told: at the start gate and in the countdown of a level.
+func _story_told() -> bool:
+    if Game.skiing == Game.Skiing.DRILL:
+        return false
+    return _phase == Phase.START or _phase == Phase.COUNTDOWN
+
+
+## Leonie at the start gate fills the screen behind the story, cut to cover it.
+func _draw_story_background() -> void:
+    if not _story_told():
+        return
+    var alpha := 1.0
+    if _phase == Phase.COUNTDOWN:
+        alpha = clampf(_countdown - 0.2, 0.0, 1.0)
+    var picture := STORY_BACKGROUND.get_size()
+    var zoom := maxf(size.x / picture.x, size.y / picture.y)
+    var shown := size / zoom
+    _hud.draw_texture_rect_region(
+        STORY_BACKGROUND,
+        Rect2(Vector2.ZERO, size),
+        Rect2((picture - shown) * 0.5, shown),
+        Color(1, 1, 1, alpha)
+    )
+
+
+## A banner across the middle; while the story is told, on the right under the
+## camera, beside Leonie at the start gate. A long text gets a smaller font.
 func _draw_banner(text: String) -> void:
     var font := ThemeDB.fallback_font
     var rect := Rect2(size.x * 0.2, size.y * 0.34, size.x * 0.6, 120)
+    if _story_told():
+        rect = Rect2(size.x * 0.5, size.y * 0.4, size.x * 0.47, 120)
+    var font_size := 64
+    var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+    if width > rect.size.x - 48:
+        font_size = maxi(28, floori(font_size * (rect.size.x - 48) / width))
     _hud.draw_rect(rect, Color(0.12, 0.16, 0.24, 0.75))
     _hud.draw_string(
         font,
-        Vector2(rect.position.x, rect.position.y + 82),
+        Vector2(rect.position.x, rect.position.y + 60 + font_size * 0.35),
         text,
         HORIZONTAL_ALIGNMENT_CENTER,
         rect.size.x,
-        64,
+        font_size,
         Color.WHITE
     )
 
 
-## The small corner: the things of the story and the hearts of this level,
-## and the snow cloud behind (DESIGN.md, section 12).
 func _draw_corner(at: Vector2, run: SkiRun) -> void:
     var font := ThemeDB.fallback_font
     var lines: Array[String] = []
