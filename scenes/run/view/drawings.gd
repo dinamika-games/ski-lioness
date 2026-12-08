@@ -111,7 +111,7 @@ static func ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color: 
     canvas.draw_colored_polygon(points, color)
 
 
-static func _triangle(canvas: CanvasItem, a: Vector2, b: Vector2, d: Vector2, color: Color) -> void:
+static func triangle(canvas: CanvasItem, a: Vector2, b: Vector2, d: Vector2, color: Color) -> void:
     canvas.draw_colored_polygon(PackedVector2Array([a, b, d]), color)
 
 
@@ -218,160 +218,9 @@ static func stream(canvas: CanvasItem, base: Vector2, s: float, half_width: floa
     )
 
 
-## A thing of the story of the mountain, floating above the snow (high up
-## when [param air] is above 0: only a jump reaches it).
-static func item(
-    canvas: CanvasItem, base: Vector2, s: float, kind: String, color: Color, air: float
-) -> void:
-    var bob := sin(clock * 3.0 + base.x * 0.013) * 0.08
-    var center := base + Vector2(0, -1.0 - air + bob) * s
-    shadow(canvas, base, s, 1.0)
-    var glow := 0.5 + 0.5 * sin(clock * 4.0 + base.x * 0.02)
-    canvas.draw_circle(center, 0.85 * s, Color(1.0, 1.0, 0.8, 0.2 + 0.15 * glow))
-    item_icon(canvas, center, 0.62 * s, kind, color)
-
-
-## The picture of a thing of a story, in a circle of the [param r].
-static func item_icon(
-    canvas: CanvasItem, center: Vector2, r: float, kind: String, color: Color
-) -> void:
-    var fill := c(color)
-    var ink := c(OUTLINE)
-    var line := maxf(1.0, 0.1 * r)
-    match kind:
-        "mitten":
-            canvas.draw_circle(center + Vector2(0.1, 0.0) * r, 0.62 * r, fill)
-            canvas.draw_circle(center + Vector2(-0.62, -0.25) * r, 0.3 * r, fill)
-            canvas.draw_rect(
-                Rect2(center + Vector2(-0.5, 0.45) * r, Vector2(1.2, 0.4) * r), c(SNOW)
-            )
-            canvas.draw_arc(center + Vector2(0.1, 0.0) * r, 0.62 * r, PI, TAU, 12, ink, line)
-        "bell":
-            var bell := PackedVector2Array(
-                [
-                    center + Vector2(-0.45, -0.6) * r,
-                    center + Vector2(0.45, -0.6) * r,
-                    center + Vector2(0.75, 0.55) * r,
-                    center + Vector2(-0.75, 0.55) * r,
-                ]
-            )
-            canvas.draw_colored_polygon(bell, fill)
-            outline(canvas, bell, r * 3.0)
-            canvas.draw_circle(center + Vector2(0, 0.7) * r, 0.18 * r, ink)
-            canvas.draw_rect(
-                Rect2(center + Vector2(-0.6, -0.85) * r, Vector2(1.2, 0.25) * r), c(Color("8a3a2a"))
-            )
-        "flower":
-            for k in 6:
-                var petal := center + Vector2.from_angle(TAU * k / 6.0) * 0.5 * r
-                canvas.draw_circle(petal, 0.3 * r, fill)
-            canvas.draw_circle(center, 0.25 * r, c(Color("f2c14e")))
-        "cone":
-            var cone := PackedVector2Array(
-                [
-                    center + Vector2(0, -0.85) * r,
-                    center + Vector2(0.5, 0.0) * r,
-                    center + Vector2(0, 0.85) * r,
-                    center + Vector2(-0.5, 0.0) * r,
-                ]
-            )
-            canvas.draw_colored_polygon(cone, fill)
-            for k in 3:
-                var y := (-0.4 + 0.4 * k) * r
-                canvas.draw_line(
-                    center + Vector2(-0.35, y), center + Vector2(0.35, y + 0.15 * r), ink, line
-                )
-        "fruit":
-            canvas.draw_circle(center, 0.6 * r, fill)
-            canvas.draw_circle(center + Vector2(-0.2, -0.2) * r, 0.15 * r, Color(1, 1, 1, 0.6))
-            canvas.draw_line(
-                center + Vector2(0, -0.55) * r, center + Vector2(0.1, -0.85) * r, ink, line
-            )
-            canvas.draw_circle(center + Vector2(0.3, -0.75) * r, 0.18 * r, c(Color("3a8a3a")))
-        "feather":
-            canvas.draw_line(
-                center + Vector2(-0.6, 0.7) * r, center + Vector2(0.5, -0.7) * r, ink, line
-            )
-            var vane := PackedVector2Array(
-                [
-                    center + Vector2(-0.4, 0.45) * r,
-                    center + Vector2(-0.3, -0.2) * r,
-                    center + Vector2(0.5, -0.7) * r,
-                    center + Vector2(0.25, 0.05) * r,
-                ]
-            )
-            canvas.draw_colored_polygon(vane, fill)
-        "hat":
-            canvas.draw_rect(Rect2(center + Vector2(-0.85, 0.2) * r, Vector2(1.7, 0.25) * r), fill)
-            canvas.draw_rect(Rect2(center + Vector2(-0.45, -0.5) * r, Vector2(0.9, 0.75) * r), fill)
-            canvas.draw_rect(
-                Rect2(center + Vector2(-0.45, 0.0) * r, Vector2(0.9, 0.15) * r), c(Color("d83a3a"))
-            )
-        "lantern":
-            canvas.draw_circle(center, 0.62 * r, fill)
-            canvas.draw_rect(
-                Rect2(center + Vector2(-0.3, -0.8) * r, Vector2(0.6, 0.2) * r), c(Color("f2c14e"))
-            )
-            canvas.draw_rect(
-                Rect2(center + Vector2(-0.3, 0.6) * r, Vector2(0.6, 0.2) * r), c(Color("f2c14e"))
-            )
-            canvas.draw_circle(center, 0.25 * r, Color(1.0, 0.95, 0.6, 0.8))
-        "fish":
-            var body := PackedVector2Array()
-            for k in 12:
-                var angle := TAU * k / 12.0
-                body.append(center + Vector2(cos(angle) * 0.55, sin(angle) * 0.3) * r)
-            canvas.draw_colored_polygon(body, fill)
-            _triangle(
-                canvas,
-                center + Vector2(0.45, 0) * r,
-                center + Vector2(0.9, -0.35) * r,
-                center + Vector2(0.9, 0.35) * r,
-                fill
-            )
-            canvas.draw_circle(center + Vector2(-0.3, -0.05) * r, 0.07 * r, ink)
-        "star":
-            var star := PackedVector2Array()
-            for k in 10:
-                var radius := 0.85 if k % 2 == 0 else 0.38
-                star.append(center + Vector2.from_angle(-PI / 2.0 + TAU * k / 10.0) * radius * r)
-            canvas.draw_colored_polygon(star, fill)
-            outline(canvas, star, r * 3.0)
-        "wood":
-            canvas.draw_rect(Rect2(center + Vector2(-0.8, -0.3) * r, Vector2(1.6, 0.6) * r), fill)
-            ellipse(
-                canvas, center + Vector2(0.8, 0) * r, Vector2(0.15, 0.3) * r, c(Color("e0b080"))
-            )
-        "chocolate":
-            canvas.draw_rect(Rect2(center + Vector2(-0.7, -0.5) * r, Vector2(1.4, 1.0) * r), fill)
-            for k in 2:
-                canvas.draw_line(
-                    center + Vector2(-0.7 + 0.47 * (k + 1), -0.5) * r,
-                    center + Vector2(-0.7 + 0.47 * (k + 1), 0.5) * r,
-                    c(color.lightened(0.3)),
-                    line
-                )
-            canvas.draw_line(
-                center + Vector2(-0.7, 0) * r,
-                center + Vector2(0.7, 0) * r,
-                c(color.lightened(0.3)),
-                line
-            )
-        "stone":
-            ellipse(canvas, center, Vector2(0.75, 0.5) * r, fill)
-            ellipse(
-                canvas,
-                center + Vector2(-0.2, -0.15) * r,
-                Vector2(0.25, 0.12) * r,
-                c(color.lightened(0.3))
-            )
-        _:
-            canvas.draw_circle(center, 0.6 * r, fill)
-
-
 static func flags(canvas: CanvasItem, base: Vector2, s: float) -> void:
     canvas.draw_line(base, base + Vector2(0, -1.6) * s, c(OUTLINE), maxf(1.0, 0.06 * s))
-    _triangle(
+    triangle(
         canvas,
         base + Vector2(0, -1.6) * s,
         base + Vector2(0.8, -1.35) * s,
@@ -523,20 +372,6 @@ static func _in_heart(x: float, y: float, scale: float) -> bool:
     return a * a * a - u * u * v * v * v <= 0.0
 
 
-static func hidden(canvas: CanvasItem, base: Vector2, s: float) -> void:
-    var center := base + Vector2(0, -0.7 + sin(clock * 2.0) * 0.08) * s
-    shadow(canvas, base, s, 0.7)
-    var glow := 0.5 + 0.5 * sin(clock * 4.0)
-    canvas.draw_circle(center, 0.55 * s, Color(1.0, 0.95, 0.5, 0.25 + 0.2 * glow))
-    var star := PackedVector2Array()
-    for k in 10:
-        var radius := 0.4 if k % 2 == 0 else 0.17
-        var angle := -PI / 2.0 + TAU * k / 10.0
-        star.append(center + Vector2(cos(angle), sin(angle)) * radius * s)
-    canvas.draw_colored_polygon(star, c(Color("f2c14e")))
-    outline(canvas, star, s)
-
-
 ## An animal of the [param id] (see [AnimalLooks]), walking to the
 ## [param facing] side (1 right, -1 left).
 static func animal(
@@ -555,7 +390,7 @@ static func animal(
         var flap := sin(clock * 9.0) * 0.5
         ellipse(canvas, center, Vector2(length * 0.4, length * 0.18) * s, body)
         for side: float in [-1.0, 1.0]:
-            _triangle(
+            triangle(
                 canvas,
                 center + Vector2(side * 0.1, 0) * s,
                 center + Vector2(side * length * 0.9, -flap * length) * s,

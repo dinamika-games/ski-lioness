@@ -580,8 +580,13 @@ func _draw_story() -> void:
     _hud.draw_rect(rect, Color(1, 1, 1, 0.88))
     _hud.draw_rect(rect, Screen.INK, false, 3.0)
     Drawings.fog = 0.0
-    Drawings.item_icon(
-        _hud, rect.position + Vector2(80, 95), 50.0, mountain.item, mountain.item_color
+    Items.icon(
+        _hud,
+        rect.position + Vector2(80, 95),
+        50.0,
+        mountain.item,
+        mountain.item_color,
+        Items.painting(mountain.id)
     )
     var lines := DwellButton._wrap(font, tr(mountain.story_intro), rect.size.x - 200, 34)
     var y := rect.position.y + 60

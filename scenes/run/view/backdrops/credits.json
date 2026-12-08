@@ -138,5 +138,12 @@
     "licence_url": "",
     "source": "https://commons.wikimedia.org/wiki/File:Blackcomb_Whistler.jpg",
     "non_commercial": false
+  },
+  "sljeme": {
+    "author": "Zookee",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:The_view_from_Sljeme.jpg",
+    "non_commercial": false
   }
 }

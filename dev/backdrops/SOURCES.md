@@ -64,6 +64,7 @@ All files in this folder were downscaled (max 1600 px wide, or 2400 px for panor
 | jackson_hole | jackson_hole_2.jpg | Public domain | no | Enricokamasa | 3872x2592 | Jackson Hole Mountain Resort: Corbet's Couloir and the aerial tram on snowy rock cliffs |
 | whistler | whistler_1.jpg | Public domain | no | Arturo Mann (uploaded by en.wikipedia user Feralaas) | 3072x2048 | Snowy peak near Whistler Blackcomb above a cloud-filled valley (winter) |
 | whistler | whistler_2.jpg | CC0 | no | Stevemconst61 | 3072x2304 | Whistler Bowl: skier in red in fresh powder, snowy valley and mountains behind (person in foreground) |
+| sljeme | sljeme_1.jpg | CC BY-SA 4.0 | no | Zookee | 1823x658 | The view from Sljeme in winter: snowy beech and fir woods in front, the snowy plain of Zagorje below, the Alps faint on the horizon |
 
 ## Per-file details
 
@@ -769,6 +770,19 @@ All files in this folder were downscaled (max 1600 px wide, or 2400 px for panor
 - View: Whistler Bowl: skier in red in fresh powder, snowy valley and mountains behind (person in foreground)
 - Suggested credit line: "Whistler bowl.JPG" by Stevemconst61 — CC0 — https://commons.wikimedia.org/wiki/File:Whistler_bowl.JPG
 
+### sljeme / sljeme_1.jpg
+
+- Source page: https://commons.wikimedia.org/wiki/File:The_view_from_Sljeme.jpg
+- Original file URL: https://upload.wikimedia.org/wikipedia/commons/1/1d/The_view_from_Sljeme.jpg
+- Author (as to be credited): Zookee
+- Licence: CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0
+- NonCommercial: no
+- Attribution: Attribution required
+- Note modifications (crop/scale): Yes - state that the image was cropped/scaled; adapted image must stay under CC BY-SA 4.0
+- Resolution: 1823 x 658
+- View: The view from Sljeme in winter: snowy beech and fir woods in front, the snowy plain of Zagorje below, the Alps faint on the horizon
+- Suggested credit line: "The view from Sljeme.jpg" by Zookee — CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0) — https://commons.wikimedia.org/wiki/File:The_view_from_Sljeme.jpg
+
 ## Places / notes
 
 - Every place has at least one file. Weak coverage: chongli (only a Flickr CC BY-NC photo of Wanlong with a skier in front; no free wide snowy panorama of Chongli was found), karakol (no photo of the Karakol ski base itself; karakol_1 is only 1024 px), cedars (colour photos are NC Flickr, cedars_1 only 1024 px; cedars_2 is a 1946 black-and-white PD photo), afriski (afriski_2 shows the actual resort but in summer; afriski_1 is snowy Maloti mountains, not the resort itself), thredbo_2 and portillo_1 are summer views.
@@ -779,3 +793,4 @@ All files in this folder were downscaled (max 1600 px wide, or 2400 px for panor
 - Flickr licences (cedars_1, cedars_3, karakol_1, chongli_1) were read from the photo page itself on 2026-12-06; Flickr licences can be changed by owners later, so keep this record.
 - Second search (regional panoramas, 2026-12-06): added chongli_2.jpg, chongli_3.jpg, afriski_3.jpg, afriski_4.jpg, karakol_3.jpg, karakol_4.jpg, cedars_4.jpg, cedars_5.jpg, portillo_3.jpg, portillo_4.jpg, portillo_5.jpg. These show the surrounding region, not the ski area itself (see each View line).
 - Parnassos replacement panoramas (2026-12-06): added parnassos_3.jpg, parnassos_4.jpg. Clean snowy views of Mount Parnassos without lifts or crowds, to use instead of parnassos_1 and parnassos_2.
+- Sljeme (2026-12-08): added sljeme_1.jpg, the only free winter view from the top found on Commons (1823 px wide, already a panorama, so not downscaled; blurred and re-saved as the others). The other winter photos showed the slalom crowds or Zagreb's buildings in front.

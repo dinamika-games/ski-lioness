@@ -1,0 +1,36 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source. Numbered after Whistler, so that the levels of the mountains before it (seeded by the number) stay as they were.",
+  "id": "sljeme",
+  "number": 22,
+  "name": "Sljeme",
+  "country": "Croatia",
+  "continent": "europe",
+  "region": "balkans",
+  "latitude": 45.9,
+  "longitude": 15.95,
+  "snowflakes": 1,
+  "likes": "turns",
+  "trees": "fir",
+  "snow": "soft",
+  "backdrop": "valley_town",
+  "landmark": "Zagreb below, the TV tower on the top",
+  "animals": [
+    "roe_deer",
+    "squirrel",
+    "fox"
+  ],
+  "friend": "roe_deer",
+  "lift": "gondola",
+  "sky": "9cc6ea",
+  "hidden": "Snow Queen's crown",
+  "souvenir": "Snow Queen's crown",
+  "fact": "The necktie comes from Croatia: the French word cravate comes from the Croats.",
+  "fact_source": "",
+  "story": {
+    "item": "tie",
+    "name": "neckties",
+    "color": "c8202a",
+    "intro": "The wind blew the neckties of Zagreb up the mountain. The roe deer saw them fly!",
+    "end": "Smart again! Zagreb has its ties back. Thank you, Leonie!"
+  }
+}

@@ -19,5 +19,6 @@
   "las_lenas": {"photo": "las_lenas_1", "box": [0, 0.28, 1, 0.58]},
   "cerro_catedral": {"photo": "cerro_catedral_1", "box": [0, 0.3, 1, 0.57]},
   "jackson_hole": {"photo": "jackson_hole_1", "box": [0, 0.2, 1, 0.5]},
-  "whistler": {"photo": "whistler_1", "box": [0, 0.16, 1, 0.46]}
+  "whistler": {"photo": "whistler_1", "box": [0, 0.16, 1, 0.46]},
+  "sljeme": {"photo": "sljeme_1", "box": [0, 0.2, 0.86, 0.62]}
 }

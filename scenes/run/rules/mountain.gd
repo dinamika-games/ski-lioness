@@ -48,6 +48,7 @@ const ITEMS: Array[String] = [
     "wood",
     "chocolate",
     "stone",
+    "tie",
 ]
 
 ## The regions of the tour, in the order of the tour (DESIGN.md, 7.1); the

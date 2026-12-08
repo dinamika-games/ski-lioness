@@ -58,7 +58,7 @@ The flights between the mountains work as in [Splash 'n' Splat](../splash-n-spla
 
 ## 2. Setting and tone
 
-* **The world tour**: 21 real ski areas on six continents (section 7), visited in the order the players choose, each drawn as a children's picture book of the place: its mountains, its trees, its animals, its landmark, its snow.
+* **The world tour**: 22 real ski areas on six continents (section 7), visited in the order the players choose, each drawn as a children's picture book of the place: its mountains, its trees, its animals, its landmark, its snow.
   The names of the places are used; no logos, no brands of lift companies, hotels or shops, no real people.
 * **Winter around the world**: in the north the winter is in January, in the south in July; the game always finds snow, and the fun facts tell why.
 * **"Dangerous mountain forest"** means trees close together, rocks under the snow, fallen logs, ditches, and animals crossing the run: dangerous for the speed, never for the skier.
@@ -293,7 +293,7 @@ Each lasts about 12 s (tune), shown as a glowing ring in its colour on the snow 
 
 The tour starts at Hoch-Ybrig, where Mrs. Ibex teaches the stance.
 After that, **the players choose where to fly** on the world map: every mountain is open, grouped by region below, and marked by how hard it is (one to three snowflakes; tune), so that the smaller children pick the easy ones and the bigger ones the steep ones.
-The tour is done when the passport holds a stamp from every continent (section 7.6); the players may go on and collect all 21.
+The tour is done when the passport holds a stamp from every continent (section 7.6); the players may go on and collect all 22.
 
 | # | Mountain | Country | What you see | Animals | Trees and snow | A fun fact |
 |---|---|---|---|---|---|---|
@@ -305,6 +305,7 @@ The tour is done when the passport holds a stamp from every continent (section 7
 | 4 | **Kopaonik** | Serbia | Pančić's Peak with the tomb of the botanist Josif Pančić | Roe deer, red squirrels | Spruce and beech | Kopaonik has more sunny days than most ski mountains of Europe. |
 | 5 | **Jahorina** | Bosnia and Herzegovina | Sarajevo in the valley below | Bosnian mountain horses, chamois | Spruce and fir | The women's ski races of the Winter Olympics of 1984 were held here. |
 | 6 | **Parnassos** | Greece | The Gulf of Corinth, Delphi below | Red foxes, hares, ravens | Greek fir | In the old Greek stories, the Muses lived on Mount Parnassus. |
+| 22 | **Sljeme** | Croatia | Zagreb below, the TV tower on the top | Roe deer, red squirrels, red foxes | Beech and fir | The necktie comes from Croatia: the French word cravate comes from the Croats. |
 | **Asia, Africa** | **Arabia and Africa** | | | | | |
 | 7 | **The Cedars** | Lebanon | The grove of the old cedars, the sea far away | Red foxes, a shepherd's goats | Cedars of Lebanon | The cedar is on the flag of Lebanon; you can ski in the morning and swim in the sea in the afternoon. |
 | 8 | **Oukaïmeden** | Morocco | Toubkal, the highest mountain of North Africa; a Berber village | Barbary sheep, donkeys that carry the skis | Juniper; thin, sunny snow | Old rock carvings of animals lie near the slopes. |
@@ -329,6 +330,7 @@ The tour is done when the passport holds a stamp from every continent (section 7
 | | **Home: Hoch-Ybrig** | Switzerland | The last level of the tour, in the spring snow | The marmots are awake again | | The end of the tour: a feast at the hut with friends from every mountain. |
 
 * Each fact is checked against a good source before it goes into the game, and its source is noted in `data/mountains/<nn>_<id>.json`.
+* Sljeme came last and has the number 22, so that the levels of the others (seeded by the number) stay as they were; on the map it lies in the Balkans after Parnassos.
 * Lebanon, Morocco and the United Arab Emirates count as Asia and Africa as on a globe: the Cedars and Dubai for Asia, Oukaïmeden and Afriski for Africa.
 * **More mountains later**, each one entry in the data, a backdrop, its trees and its animals: e.g., Gudauri (Georgia), Erciyes (Turkey), Yongpyong (South Korea), Tiffindell (South Africa), Valle Nevado (Chile), Mzaar (Lebanon), Chamonix (France).
 * The pictures of a mountain are made like all the others (guideline 14); a mountain without its own pictures yet shows the common trees and animals and its landmark only, so the tour is playable while the art grows.
@@ -418,7 +420,7 @@ There are three abilities, one for each move of the body:
   * Jumps: hop over a row of small logs.
   Nothing can fail: every drill gives one step of its ability; a drill done well gives a medal for the passport too.
 * **Steps**: every ability starts at 1 and goes up to 10 (tune).
-  The tour has 20 mountains after Hoch-Ybrig (21 trainings with it), not enough to fill all three: the players build their own skier, a racer, a carver or a jumper.
+  The tour has 21 mountains after Hoch-Ybrig (22 trainings with it), not enough to fill all three: the players build their own skier, a racer, a carver or a jumper.
 * **The mountains reward different skiers**: the wide snow fields of Las Leñas and Shymbulak the racer, the forests of Niseko and Cerro Catedral and the tight trees of Kopaonik the carver, the jump lines of Jackson Hole and Whistler the jumper.
   The world map shows, beside the snowflakes, which ability a mountain likes, so the training and the choice of the next mountain go together.
 * **Every level can be finished without any training**: the training makes the stars easier, never the bottom reachable.
@@ -472,7 +474,7 @@ There are three abilities, one for each move of the body:
 | Speed by lowering the wrists towards the ankles | Speed by the tuck (5.3) | Reaching down to the ankles bends the back; a tuck trains the legs and is what skiers do. |
 | No jumps | Real jumps over logs and off kickers (6.4) | A third move, the most fun one, which does not compete with the other two. |
 | One crash ends the game | A tumble, two seconds, and on (6.3) | Children should finish what they start (guideline 20: forgiving, never stuck). |
-| Five random levels in one forest, no progression | 21 real mountains around the world, chosen by the players, five levels each, with stars, stamps and flights (7) | A child can learn a level, has a reason to come back, and learns about the world on the way. |
+| Five random levels in one forest, no progression | 22 real mountains around the world, chosen by the players, five levels each, with stars, stamps and flights (7) | A child can learn a level, has a reason to come back, and learns about the world on the way. |
 | A skier who never changes | Boosters on the slopes (6.6) and a skier trained in speed, turns or jumps (9) | Something to look forward to after every mountain, and a choice that is the player's own. |
 | Top-down, the skier going up the screen in a fog | 2.5D behind the skier, as in the pseudo-3D racers, 3 s ahead in view (6.1) | The fog hid the danger; the view from behind feels like skiing. |
 | Pixel-perfect collision masks | Small round hit areas at the foot (6.3) | A touched twig is not a crash. |

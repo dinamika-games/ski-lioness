@@ -29,5 +29,6 @@ Each painted panorama is under the licence of its photo.
 | cerro_catedral | [cerro_catedral_1](https://commons.wikimedia.org/wiki/File:Cerro_Catedral,_Argentina.jpg) | Matiasmehdi | Public domain |
 | jackson_hole | [jackson_hole_1](https://commons.wikimedia.org/wiki/File:Teton_Range_Winter_(54485610339).jpg) | GrandTetonNPS | Public domain |
 | whistler | [whistler_1](https://commons.wikimedia.org/wiki/File:Blackcomb_Whistler.jpg) | Arturo Mann | Public domain |
+| sljeme | [sljeme_1](https://commons.wikimedia.org/wiki/File:The_view_from_Sljeme.jpg) | Zookee | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 
 The full records (the original files, the sizes, the notes) are in `dev/backdrops/SOURCES.md`.

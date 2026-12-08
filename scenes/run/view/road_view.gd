@@ -600,7 +600,15 @@ func _draw_thing(thing: RunThing, base: Vector2, scale: float) -> void:
         RunThing.Kind.STREAM:
             Drawings.stream(self, base, scale, thing.radius)
         RunThing.Kind.ITEM:
-            Drawings.item(self, base, scale, thing.what, track.mountain.item_color, thing.height)
+            Items.item(
+                self,
+                base,
+                scale,
+                thing.what,
+                track.mountain.item_color,
+                thing.height,
+                Items.painting(track.mountain.id)
+            )
         RunThing.Kind.FLAGS:
             Drawings.flags(self, base, scale)
         RunThing.Kind.BOOSTER:
@@ -608,7 +616,7 @@ func _draw_thing(thing: RunThing, base: Vector2, scale: float) -> void:
         RunThing.Kind.HEART:
             Drawings.heart(self, base, scale)
         RunThing.Kind.HIDDEN:
-            Drawings.hidden(self, base, scale)
+            Items.hidden(self, base, scale, Items.painting(track.mountain.id, true))
         RunThing.Kind.ANIMAL:
             _draw_animal(thing, base, scale)
         RunThing.Kind.FINISH:

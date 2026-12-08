@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 
 func _initialize() -> void:
     var mountains := Mountain.all()
-    _expect(mountains.size() == 21, "21 mountains, got %d" % mountains.size())
+    _expect(mountains.size() == 22, "22 mountains, got %d" % mountains.size())
     for mountain in mountains:
         for level in range(1, 6):
             var track := LevelMaker.level_of(mountain, level)
