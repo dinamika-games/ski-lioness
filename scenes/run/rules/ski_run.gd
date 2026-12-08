@@ -84,10 +84,10 @@ const LANDING_SECONDS := 0.4
 const LANDING_FULL := 6.0
 
 ## A jump of the player counts for a log if seen this long before the skier
-## reaches it, or this long after (DESIGN.md, 6.4; tune). A kicker needs no
-## jump: it launches the skier by itself.
+## reaches it (DESIGN.md, 6.4; tune). A kicker needs no jump: it launches the
+## skier by itself. There is no late jump (2026-12-08: a jump seen up to 0.3 s
+## after the log still counted, so she skied through the log before she fell).
 const JUMP_BEFORE := 1.2
-const JUMP_AFTER := 0.3
 
 ## A kicker is a ramp of snow this long up the run to its lip at the spot of
 ## the kicker, rising in a curve to this height at the lip; it is wider at
@@ -217,8 +217,6 @@ var trace := PackedVector2Array()
 
 ## Whether the skier jumped over the last log on her own.
 var _jump_wanted_until := -INF
-var _passed_jumpable: RunThing = null
-var _passed_at := -INF
 var _airborne_jump := false
 var _last_hit: RunThing = null
 var _crash_times: Array[float] = []
@@ -373,11 +371,6 @@ func _land() -> void:
 ## kicker it does nothing (the kicker launches her anyway, and a hop now
 ## would carry her over its lip); else the skier hops on the flat.
 func _on_jump() -> void:
-    # Late, just after a log: take off now.
-    if _passed_jumpable != null and time - _passed_at <= JUMP_AFTER:
-        _take_off(_passed_jumpable)
-        _passed_jumpable = null
-        return
     if airborne():
         return
     var window := JUMP_BEFORE + abilities.jump_window_extra()
@@ -456,11 +449,6 @@ func ground_lift() -> float:
 ## Meet what lies between [param z_from] and [param z_to]: the jumps, the
 ## things to pick up and the obstacles.
 func _meet_things(z_from: float, z_to: float) -> void:
-    # A late jump comes too late after this.
-    if _passed_jumpable != null and time - _passed_at > JUMP_AFTER:
-        _miss_jump(_passed_jumpable)
-        _passed_jumpable = null
-
     var pull := MAGNET_RADIUS if booster_left("magnet") > 0.0 else PICK_RADIUS
     for thing in track.things_between(z_from - pull, z_to + pull):
         if thing.pickable() and not thing.taken:
@@ -500,8 +488,9 @@ func _meet_things(z_from: float, z_to: float) -> void:
                     _jump_wanted_until = -INF
                     _take_off(thing)
                 else:
-                    _passed_jumpable = thing
-                    _passed_at = time
+                    _miss_jump(thing)
+                    if not airborne():
+                        return
             _:
                 if thing.solid and thing != _last_hit and height < thing.height:
                     if absf(x - thing.x) < thing.radius + SKIER_RADIUS:
@@ -516,9 +505,8 @@ func _miss_jump(thing: RunThing) -> void:
     jumps_missed += 1
     # NOTE (mristin):
     # A log without a jump is a fall, as a rock (2026-12-08: a stumble, which
-    # only slowed her, looked as if she skied through the log). It is found at
-    # the end of the late window, so she falls where she is then, a little
-    # past the log, and slides on.
+    # only slowed her, looked as if she skied through the log). She falls the
+    # moment she reaches the log, never through it, and slides on past it.
     if thing.kind == RunThing.Kind.LOG and not airborne():
         _hit(thing)
         events.append(MISSED_LOG)
@@ -576,9 +564,9 @@ func _hit(thing: RunThing) -> void:
         _ease_ahead()
         _crash_times.clear()
     # NOTE (mristin):
-    # Never back up the slope: a missed log is found only at the end of the
-    # late window, some metres past the log, and putting her back at it
-    # pulled the camera backwards (2026-12-08). She falls where she is.
+    # Never back up the slope: a long frame may carry her past the spot of
+    # the obstacle, and putting her back pulls the camera backwards
+    # (2026-12-08, with a late jump at the logs).
     z = maxf(
         z, thing.z + (STREAM_BANK if thing.kind == RunThing.Kind.STREAM else SKIER_RADIUS + 0.2)
     )
