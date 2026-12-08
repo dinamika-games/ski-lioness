@@ -9,7 +9,12 @@ extends RefCounted
 ## How tall a tree stands and how wide a rock lies, and where each picture
 ## meets the snow: see [TreeLooks] (`data/trees.json`).
 
+## A painted tree, far away on the horizon, is drawn from a copy of its
+## picture this many pixels tall, blurred (see [method distant]).
+const DISTANT_PIXELS := 14
+
 static var _pictures := {}
+static var _distant := {}
 
 
 ## A tree of the [param kind] (see [constant Mountain.TREES]); a painted
@@ -193,6 +198,33 @@ static func painted_lying(
     var rect := Rect2(base + Vector2(-wide * 0.5, -tall * (1.0 - sink)), Vector2(wide, tall))
     _draw_picture(canvas, picture, rect, (variant / pictures.size()) % 2 == 1)
     return true
+
+
+## The painted pictures of the [param kind] of tree, as seen far away: each
+## shrunk to [constant DISTANT_PIXELS] pixels tall and blown up again, so
+## that it is soft; none when the kind is not painted.
+##
+## NOTE (mristin):
+## The tree line on the horizon was drawn as flat triangles (2026-12-09:
+## they looked like triangles, not trees); the pictures shrunk on the fly
+## would flicker, and their mipmaps are sharp.
+static func distant(kind: String) -> Array[Texture2D]:
+    if not _distant.has(kind):
+        var soft: Array[Texture2D] = []
+        for picture in _pictures_of(kind):
+            var image := picture.get_image()
+            if image == null:
+                continue
+            if image.is_compressed():
+                image.decompress()
+            image.clear_mipmaps()
+            var aspect := float(image.get_width()) / image.get_height()
+            var wide := maxi(2, roundi(DISTANT_PIXELS * aspect))
+            image.resize(wide, DISTANT_PIXELS, Image.INTERPOLATE_LANCZOS)
+            image.resize(wide * 3, DISTANT_PIXELS * 3, Image.INTERPOLATE_CUBIC)
+            soft.append(ImageTexture.create_from_image(image))
+        _distant[kind] = soft
+    return _distant[kind]
 
 
 ## The painted pictures of the [param kind] of tree (or of the rocks, or of

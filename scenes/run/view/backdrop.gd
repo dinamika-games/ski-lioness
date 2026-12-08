@@ -217,12 +217,22 @@ static func _tree_line(
     var period := area.size.x
     var y := area.position.y + horizon
     var color := Color("3a5a4a").lerp(Color("c8d8e8"), 0.45)
+    # Painted trees stand as soft pictures, in the haze of the distance.
+    var pictures := Trees.distant(trees)
+    var haze := Color(0.78, 0.85, 0.94, 0.9)
     var count := 60
     for k in count:
         var x := fposmod(shift + period * k / count + rng.randf_range(-8.0, 8.0), period)
         x += area.position.x
         var h := area.size.y * rng.randf_range(0.012, 0.03)
-        if trees in ["spruce", "fir", "larch", "cedar"]:
+        if not pictures.is_empty():
+            var picture := pictures[rng.randi() % pictures.size()]
+            var tall := h * 1.5
+            var wide := tall * picture.get_width() / picture.get_height()
+            canvas.draw_texture_rect(
+                picture, Rect2(x - wide * 0.5, y - tall * 0.97, wide, tall), false, haze
+            )
+        elif trees in ["spruce", "fir", "larch", "cedar"]:
             canvas.draw_colored_polygon(
                 PackedVector2Array(
                     [Vector2(x - h * 0.35, y), Vector2(x + h * 0.35, y), Vector2(x, y - h)]
