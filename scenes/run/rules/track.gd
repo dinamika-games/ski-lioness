@@ -12,7 +12,7 @@ const SEGMENT := 2.0
 const WARM_UP := "warm_up"
 const SLALOM := "slalom"
 const JUMPS := "jumps"
-const CLOUD := "cloud"
+const FOG := "fog"
 const SUMMIT := "summit"
 const FREE := "free"
 const HOME := "home"
@@ -21,7 +21,10 @@ const DRILL_TURNS := "drill_turns"
 const DRILL_JUMPS := "drill_jumps"
 
 ## The kinds of the five levels of a mountain, in order (DESIGN.md, 7.2).
-const LEVELS: Array[String] = [WARM_UP, SLALOM, JUMPS, CLOUD, SUMMIT]
+const LEVELS: Array[String] = [WARM_UP, SLALOM, JUMPS, FOG, SUMMIT]
+
+## The fog thickens over this many metres into a patch (see [method fog_at]).
+const FOG_EDGE := 25.0
 
 ## A skier sees an animal start to look across when this far, and to walk.
 const ANIMAL_LOOKS_AT := 75.0
@@ -68,8 +71,10 @@ var things: Array[RunThing] = []
 ## The animals, also in [member things], which the track moves.
 var animals: Array[RunThing] = []
 
-## For the snow cloud: how far behind the start it starts, in metres.
-var cloud_start := -90.0
+## The patches of fog of the level in the fog (DESIGN.md, 7.2), each from z
+## (x) to z (y), in metres; the fog thickens and thins over
+## [constant FOG_EDGE] metres at either end.
+var fog_banks: Array[Vector2] = []
 
 ## For the drill of speed: where the flags start, at which the skier stands up.
 var flags_from := 0.0
@@ -97,6 +102,15 @@ func height_at(z: float) -> float:
 
 func path_at(z: float) -> float:
     return _sample(path, z)
+
+
+## How thick the fog is at [param z]: 0 clear, 1 in the middle of a patch.
+func fog_at(z: float) -> float:
+    var thick := 0.0
+    for bank in fog_banks:
+        var inside := minf(z - bank.x, bank.y - z)
+        thick = maxf(thick, smoothstep(0.0, FOG_EDGE, inside))
+    return thick
 
 
 func open_at(z: float) -> bool:

@@ -281,7 +281,8 @@ public partial class VisionService : Node
         {
             var pose = snapshot.Players[i];
             float unit = _scales[i].Observe(snapshot.Timestamp, pose, KeypointThreshold);
-            _meters[i].Observe(snapshot.Timestamp, pose, unit, snapshot.Height);
+            _meters[i].CenterShare = PlayerSplit.MiddleOf(i, PlayerCount);
+            _meters[i].Observe(snapshot.Timestamp, pose, unit, snapshot.Height, snapshot.Width);
             values[i] = _meters[i].Values();
             if (pose != null)
             {
@@ -491,7 +492,7 @@ public partial class VisionService : Node
     /// <summary>
     /// What the player should change so that the stance is read well (only a
     /// hint; the stance is read anyway): "Absent", "HipsHidden", "NoHeadroom",
-    /// "TooFar", "NarrowStance" or "Ready" (see <see cref="StanceStatus"/>).
+    /// "TooFar", "TooClose", "NarrowStance" or "Ready" (see <see cref="StanceStatus"/>).
     /// </summary>
     public string GetStanceStatus(int player) => _meters[Index(player)].Status.ToString();
 
@@ -512,34 +513,51 @@ public partial class VisionService : Node
 
     /// <summary>
     /// The joystick of the player, in the mirrored picture as the player sees
-    /// it, as shares of its width and height: the middle of the hips (x, y),
-    /// the lines of the full steer to the player's left and right (two x), the
-    /// standing height and the full tuck (two y); empty when the hips are not
-    /// seen. See <see cref="SkiStanceMeter"/>.
+    /// it, as shares of its width and height: the middle of the belly (x, y;
+    /// NaN while the player is not seen), the lines of the full steer to the
+    /// player's left and right (two x), the standing height and the full tuck
+    /// (two y). With the fixed lines (2026-12-08), the lines show even before
+    /// the player is seen, so that the child knows where to stand; empty
+    /// before the first frame, or while learnt lines are not learnt yet. See
+    /// <see cref="SkiStanceMeter"/>.
     /// </summary>
     public float[] GetJoystick(int player)
     {
-        var meter = _meters[Index(player)];
+        int i = Index(player);
+        var meter = _meters[i];
         var snapshot = Latest;
-        if (snapshot == null || float.IsNaN(meter.PointX) || float.IsNaN(meter.NeutralX))
+        if (snapshot == null || snapshot.Width <= 0 || snapshot.Height <= 0)
         {
             return Array.Empty<float>();
         }
 
         float width = snapshot.Width;
         float height = snapshot.Height;
-        float reach = meter.SteerRange * meter.Unit;
+        float neutral = meter.FixedLines ? PlayerSplit.MiddleOf(i, PlayerCount) * width : meter.NeutralX;
+        float standing = meter.FixedLines ? meter.StandingShare * height : meter.StandingY;
+        if (float.IsNaN(neutral) || float.IsNaN(standing))
+        {
+            return Array.Empty<float>();
+        }
+
+        // NOTE (mristin):
+        // The steer and the tuck are in units of the player (the shoulder
+        // width), or fixed shares of the picture with the fixed lines; before
+        // the player is seen, a child at the right distance.
+        float unit = meter.JoystickUnit(
+            float.IsNaN(meter.Unit) ? meter.FixedUnitShare * height : meter.Unit, (int)height);
+        float reach = meter.SteerRange * unit;
 
         // NOTE (mristin):
         // Mirrored: the player's left (the larger x of the frame) is on the left.
         return new[]
         {
-            1f - meter.PointX / width,
-            meter.PointY / height,
-            1f - (meter.NeutralX + reach) / width,
-            1f - (meter.NeutralX - reach) / width,
-            meter.StandingY / height,
-            (meter.StandingY + meter.TuckFull * meter.Unit) / height,
+            float.IsNaN(meter.PointX) ? float.NaN : 1f - meter.PointX / width,
+            float.IsNaN(meter.PointY) ? float.NaN : meter.PointY / height,
+            1f - (neutral + reach) / width,
+            1f - (neutral - reach) / width,
+            standing / height,
+            (standing + meter.TuckFull * unit) / height,
         };
     }
 

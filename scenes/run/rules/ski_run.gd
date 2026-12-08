@@ -4,7 +4,7 @@ extends RefCounted
 ## One skier on a [Track]: the position, the heading, the speed and the height
 ## from the steer, the tuck and the jumps, scaled by the skier's abilities and
 ## the boosters; the hits, the tumbles, the jumps, the things of the story and
-## the others picked up, and the snow cloud (DESIGN.md, section 6). Plain rules without drawing,
+## the others picked up (DESIGN.md, section 6). Plain rules without drawing,
 ## stepped by [method step], so that the bots play them headless.
 
 ## What happened in a step, for the view and the sounds (see [member events]).
@@ -12,13 +12,13 @@ const ITEM := "item"
 const JUMPED := "jumped"
 const HOPPED := "hopped"
 const LANDED := "landed"
-const STUMBLED := "stumbled"
+const MISSED_LOG := "missed_log"
+const FELL_IN_STREAM := "fell_in_stream"
 const CRASHED := "crashed"
 const BOUNCED := "bounced"
 const BOOSTER := "booster"
 const HEART := "heart"
 const HIDDEN := "hidden"
-const CLOUD_CAUGHT := "cloud_caught"
 const FINISHED := "finished"
 const BUDDY := "buddy"
 const ANIMAL_BUMPED := "animal_bumped"
@@ -70,33 +70,63 @@ const SKIER_RADIUS := 0.35
 ## The gravity in the air (a little more than the real one, for snappy jumps).
 const GRAVITY := 13.0
 
+## The hang time (2026-12-08: the jumps felt binary, up and down with no air
+## in between): near the top of the arc, while she rises or falls slower than
+## [constant HANG_SPEED] m/s, the gravity eases down to [constant HANG_GRAVITY]
+## of itself, as in the arcade ski and snowboard games. The take-off and the
+## landing stay snappy.
+const HANG_GRAVITY := 0.45
+const HANG_SPEED := 2.5
+
+## A landing bends the knees this long (seconds), deeper the faster she falls
+## (fully at [constant LANDING_FULL] m/s down).
+const LANDING_SECONDS := 0.4
+const LANDING_FULL := 6.0
+
 ## A jump of the player counts for a log if seen this long before the skier
 ## reaches it, or this long after (DESIGN.md, 6.4; tune). A kicker needs no
 ## jump: it launches the skier by itself.
 const JUMP_BEFORE := 1.2
 const JUMP_AFTER := 0.3
 
+## A kicker is a ramp of snow this long up the run to its lip at the spot of
+## the kicker, rising in a curve to this height at the lip; it is wider at
+## its foot and its shoulders round off into the snow (see [method ramp_at];
+## the view draws it so, 2026-12-08). She rides up it and takes off from the
+## lip.
+const KICKER_LENGTH := 4.5
+const KICKER_LIP := 0.8
+
 ## The upward speeds of the jumps, in m/s: off a kicker (plus a share of the
 ## speed), over a log, and a hop on the flat.
 const KICKER_LIFT := 3.6
 const KICKER_LIFT_PER_SPEED := 0.17
 const LOG_LIFT := 3.4
-const HOP_LIFT := 1.8
+const HOP_LIFT := 3.0
 
 ## Spring boots turn a hop on the flat into a real jump.
-const SPRING_HOP_LIFT := 4.2
+const SPRING_HOP_LIFT := 5.0
 const SPRING_FACTOR := 1.3
-
-## A stumble over a log keeps this share of the speed.
-const STUMBLE_KEEP := 0.5
 
 ## A tumble lasts this long; then the skier stands up past the obstacle at
 ## this speed (DESIGN.md, 6.3).
 const TUMBLE_SECONDS := 2.0
 const RESTART_SPEED := 4.0
 
-## A stumble over a log lasts this long.
-const STUMBLE_SECONDS := 0.8
+## A crash throws the skier just past the obstacle, and she slides on down
+## the snow in her tumble (2026-12-08: she stopped dead at it): at this share
+## of her speed, at least and at most these speeds (m/s), slowing down this
+## much a second (m/s²), drifting this share of it aside, away from what she
+## hit (tune).
+const SLIDE_KEEP := 0.6
+const SLIDE_MIN := 3.0
+const SLIDE_MAX := 9.0
+const SLIDE_BRAKE := 5.0
+const SLIDE_ASIDE := 0.25
+
+## A fall into a stream ends this far past its middle, on the far bank (the
+## water of slope.gdshader reaches about 2.3 m to either side).
+const STREAM_BANK := 3.0
 
 ## After this many crashes within this many seconds, the next stretch gets
 ## wider gaps (without saying so).
@@ -121,11 +151,6 @@ const MAGNET_RADIUS := 6.0
 const BOOSTER_SECONDS := 12.0
 const WAX_FACTOR := 1.25
 const EDGES_TURN := 1.35
-
-## The snow cloud rolls at this share of the speed of a skier who tucks on
-## the open stretches; when it catches her, it falls back this far.
-const CLOUD_SHARE := 0.82
-const CLOUD_FALL_BACK := 60.0
 
 ## The ghost is sampled this often, in seconds.
 const GHOST_STEP := 0.1
@@ -154,6 +179,11 @@ var heading := 0.0
 var height := 0.0
 var lift := 0.0
 
+## How much of the latest landing is left (1 at the touch-down, 0 when
+## over), and how deep it bends the knees (0..1), for the view.
+var landing := 0.0
+var landing_depth := 0.0
+
 ## The steer and the tuck as last read, for the view.
 var steer := 0.0
 var tuck := 0.0
@@ -162,7 +192,6 @@ var tuck := 0.0
 var time := 0.0
 
 var tumbling := 0.0
-var stumbling := 0.0
 
 ## The side she falls to in a tumble, away from what she hit: -1 left, 1 right.
 var tumble_side := 1.0
@@ -182,10 +211,6 @@ var jumps_missed := 0
 var crashes := 0
 var hearts := 0
 var found_hidden := false
-var cloud_caught := 0
-
-## The snow cloud behind the skier (only in the level of the snow cloud).
-var cloud_z := -INF
 
 ## The ghost of this run: the position every [constant GHOST_STEP] seconds.
 var trace := PackedVector2Array()
@@ -209,8 +234,6 @@ func _init(run_track: Track = null, skier_abilities: Abilities = null, index := 
     if track != null:
         x = track.path_at(0.0)
         speed = track.base_speed * 0.6
-        if track.kind == Track.CLOUD:
-            cloud_z = track.cloud_start
         if track.mountain != null and not track.kind.begins_with("drill"):
             buddies = Buddy.Buddies.new(track.mountain)
 
@@ -242,17 +265,14 @@ func step(dt: float, steer_in: float, tuck_in: float, jumped: bool) -> void:
     _run_boosters(dt)
     if tumbling > 0.0:
         tumbling -= dt
-        speed = 0.0
-        _roll_cloud(dt)
+        _slide(dt)
         if tumbling <= 0.0:
             _stand_up()
         _sample_ghost(dt)
         return
-    stumbling = maxf(0.0, stumbling - dt)
     if jumped:
         _on_jump()
     _move(dt)
-    _roll_cloud(dt)
     _sample_ghost(dt)
     if z >= track.length:
         finished = true
@@ -285,8 +305,6 @@ func target_speed() -> float:
         target *= WAX_FACTOR
     if absf(x) > track.half_width:
         target *= DEEP_SNOW_SPEED
-    if stumbling > 0.0:
-        target *= STUMBLE_KEEP
     return minf(target, top_speed())
 
 
@@ -323,15 +341,24 @@ func _move(dt: float) -> void:
         x -= signf(x) * DEEP_SNOW_PUSH * dt
     x = clampf(x, -track.half_width - WALL, track.half_width + WALL)
 
+    landing = move_toward(landing, 0.0, dt / LANDING_SECONDS)
     if airborne():
-        lift -= GRAVITY * dt
+        lift -= gravity_at(lift) * dt
         height += lift * dt
         if height <= 0.0:
             _land()
     _meet_things(z_before, z)
 
 
+## The gravity at the upward speed [param up] (m/s): eased near the top of
+## the arc, the hang time.
+static func gravity_at(up: float) -> float:
+    return GRAVITY * lerpf(HANG_GRAVITY, 1.0, smoothstep(0.0, HANG_SPEED, absf(up)))
+
+
 func _land() -> void:
+    landing = 1.0
+    landing_depth = clampf(-lift / LANDING_FULL, 0.3, 1.0)
     height = 0.0
     lift = 0.0
     events.append(LANDED)
@@ -371,11 +398,12 @@ func _take_off(thing: RunThing) -> void:
     var factor := abilities.jump_factor()
     if booster_left("springs") > 0.0:
         factor *= SPRING_FACTOR
+    height = 0.001
     if thing.kind == RunThing.Kind.KICKER:
         lift = (KICKER_LIFT + KICKER_LIFT_PER_SPEED * speed) * factor
+        height = maxf(height, ramp_at(thing, thing.z, x))
     else:
         lift = LOG_LIFT * factor
-    height = 0.001
     _airborne_jump = true
     if thing.kind == RunThing.Kind.KICKER:
         events.append(JUMPED)
@@ -384,6 +412,45 @@ func _take_off(thing: RunThing) -> void:
         _jumps_done[thing] = true
         jumps_made += 1
         events.append(JUMPED)
+
+
+## The half width of the ramp of a [param kicker], [param t] of the way up
+## from its foot (0) to its lip (1).
+static func ramp_half_width(kicker: RunThing, t: float) -> float:
+    return kicker.radius * (1.15 - 0.25 * t)
+
+
+## How high the ramp stands across it, at [param u] (-1 and 1 at its edges):
+## a share of its height in the middle, rounding off to 0 at the edges.
+static func ramp_shoulder(u: float) -> float:
+    var a := absf(u)
+    if a <= 0.55:
+        return 1.0
+    if a >= 1.0:
+        return 0.0
+    return 0.5 + 0.5 * cos(PI * (a - 0.55) / 0.45)
+
+
+## How high the ramp of the [param kicker] stands at [param at_z],
+## [param at_x]: a concave curve up to [constant KICKER_LIP] at its lip; 0
+## off the ramp.
+static func ramp_at(kicker: RunThing, at_z: float, at_x: float) -> float:
+    var t := 1.0 - (kicker.z - at_z) / KICKER_LENGTH
+    if t < 0.0 or t > 1.0:
+        return 0.0
+    var u := (at_x - kicker.x) / ramp_half_width(kicker, t)
+    return KICKER_LIP * t * t * ramp_shoulder(u)
+
+
+## How high the snow under the skier stands above the slope: on the ramp of
+## a kicker, its height there; else 0.
+func ground_lift() -> float:
+    if airborne():
+        return 0.0
+    for thing in track.things_between(z, z + KICKER_LENGTH):
+        if thing.kind == RunThing.Kind.KICKER:
+            return ramp_at(thing, z, x)
+    return 0.0
 
 
 ## Meet what lies between [param z_from] and [param z_to]: the jumps, the
@@ -408,6 +475,16 @@ func _meet_things(z_from: float, z_to: float) -> void:
                 # A kicker launches the skier by itself: no jump needed.
                 if absf(x - thing.x) <= thing.radius + SKIER_RADIUS and not airborne():
                     _take_off(thing)
+            RunThing.Kind.STREAM:
+                # NOTE (mristin):
+                # The stream runs across the whole run (the slope shader paints
+                # it from wall to wall): on the snow, she falls in, as at a log
+                # (2026-12-08: she skied over it as if it were snow); only a
+                # jump off the kicker before it flies her over.
+                if not airborne() and thing != _last_hit:
+                    _hit(thing)
+                    events.append(FELL_IN_STREAM)
+                    return
             RunThing.Kind.LOG:
                 if absf(x - thing.x) > thing.radius + SKIER_RADIUS:
                     if not _jumps_done.has(thing):
@@ -437,10 +514,14 @@ func _miss_jump(thing: RunThing) -> void:
         return
     _jumps_done[thing] = false
     jumps_missed += 1
+    # NOTE (mristin):
+    # A log without a jump is a fall, as a rock (2026-12-08: a stumble, which
+    # only slowed her, looked as if she skied through the log). The fall puts
+    # her just past the log, so a fall found at the end of the late window
+    # still happens at the log; then she slides on.
     if thing.kind == RunThing.Kind.LOG and not airborne():
-        stumbling = STUMBLE_SECONDS
-        speed *= STUMBLE_KEEP
-        events.append(STUMBLED)
+        _hit(thing)
+        events.append(MISSED_LOG)
 
 
 func _pick(thing: RunThing) -> void:
@@ -474,14 +555,17 @@ func _hit(thing: RunThing) -> void:
         var away := signf(x - thing.x)
         if away == 0.0:
             away = 1.0
-        x = thing.x + away * (thing.radius + SKIER_RADIUS + 0.4)
+        if thing.kind == RunThing.Kind.STREAM:
+            z = thing.z + STREAM_BANK
+        else:
+            x = thing.x + away * (thing.radius + SKIER_RADIUS + 0.4)
         events.append(BOUNCED)
         return
     crashes += 1
     events.append(CRASHED)
     tumbling = TUMBLE_SECONDS
     tumble_side = 1.0 if x >= thing.x else -1.0
-    speed = 0.0
+    speed = clampf(speed * SLIDE_KEEP, SLIDE_MIN, SLIDE_MAX)
     height = 0.0
     lift = 0.0
     heading = 0.0
@@ -491,7 +575,23 @@ func _hit(thing: RunThing) -> void:
     if _crash_times.size() >= EASE_CRASHES:
         _ease_ahead()
         _crash_times.clear()
-    z = thing.z + thing.radius + 1.5
+    z = thing.z + (STREAM_BANK if thing.kind == RunThing.Kind.STREAM else SKIER_RADIUS + 0.2)
+
+
+## Slide on down the snow in a tumble, slowing down, until she stops or
+## something solid stands in the way.
+func _slide(dt: float) -> void:
+    speed = move_toward(speed, 0.0, SLIDE_BRAKE * dt)
+    if speed <= 0.0:
+        return
+    var dz := speed * dt
+    var dx := tumble_side * speed * SLIDE_ASIDE * dt
+    for thing in track.things_between(z, z + dz + SKIER_RADIUS):
+        if thing.solid and absf(thing.x - (x + dx)) < thing.radius + SKIER_RADIUS:
+            speed = 0.0
+            return
+    z += dz
+    x = clampf(x + dx, -track.half_width - WALL, track.half_width + WALL)
 
 
 ## Stand up past the obstacle, with the way ahead clear.
@@ -524,24 +624,6 @@ func _ease_ahead() -> void:
             leave = not leave
 
 
-func _roll_cloud(dt: float) -> void:
-    if cloud_z == -INF:
-        return
-    # NOTE (mristin):
-    # The cloud rolls as a skier who tucks on the open stretches and stands
-    # elsewhere, only a little slower.
-    var at := maxf(cloud_z, 0.0)
-    var tucker := track.base_speed * track.slope_at(at)
-    if track.open_at(at):
-        tucker *= 1.0 + TUCK_GAIN
-    tucker = minf(tucker, track.base_speed * TOP_SPEED)
-    cloud_z += tucker * CLOUD_SHARE * dt
-    if cloud_z >= z - 1.0 and not finished:
-        cloud_caught += 1
-        events.append(CLOUD_CAUGHT)
-        cloud_z = z - CLOUD_FALL_BACK
-
-
 func _sample_ghost(dt: float) -> void:
     _ghost_clock -= dt
     if _ghost_clock <= 0.0:
@@ -569,10 +651,8 @@ func stars() -> int:
 
 
 ## Whether the goal of the level is reached: most of the things of the
-## story, or, in the snow cloud, the bottom ahead of it.
+## story.
 func goal_reached() -> bool:
-    if track.kind == Track.CLOUD:
-        return cloud_caught == 0
     var total := track.count(RunThing.Kind.ITEM)
     if total == 0:
         return true

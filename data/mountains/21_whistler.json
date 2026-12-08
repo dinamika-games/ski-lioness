@@ -20,17 +20,16 @@
     "raven"
   ],
   "friend": "mountain_goat",
-  "lift": "gondola",
   "sky": "8fbde6",
   "hidden": "inukshuk",
   "souvenir": "inukshuk",
   "fact": "Whistler is named after the whistle of the marmots, who sleep in winter.",
   "fact_source": "",
   "story": {
-    "item": "stone",
-    "name": "stones",
-    "color": "9a9aa4",
-    "intro": "The ravens took the stones of the stone man on the peak. Help the mountain goat build him again!",
-    "end": "The stone man stands on the peak again, watching over the skiers."
+    "item": "leaf",
+    "name": "maple leaves",
+    "color": "e08a2a",
+    "intro": "The wind blew away the maple leaves of sugar that the mountain goat made for the winter feast. Help her find them all!",
+    "end": "The maple leaves are back, and the whole mountain comes to the winter feast."
   }
 }

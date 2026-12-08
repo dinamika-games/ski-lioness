@@ -29,10 +29,41 @@ uniform float aspect = 1.777;
 // The horizon, as a share of the height of the view.
 uniform float horizon = 0.3;
 
+// How deep the skier is in a patch of fog (DESIGN.md, 7.2): 0 clear, 1 in its
+// middle. The fog of the distance is painted by RoadView; here a veil over
+// everything near, with wisps drifting past, and the glare of the sun gone.
+uniform float fog = 0.0;
+uniform vec4 fog_color : source_color = vec4(0.9, 0.93, 0.97, 1.0);
+
 float hash(vec2 p) {
 	p = fract(p * vec2(234.34, 435.345));
 	p += dot(p, p + 34.23);
 	return fract(p.x * p.y);
+}
+
+float value_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+		u.y);
+}
+
+// Soft wisps of fog, stretched sideways, rushing past at the skier's speed.
+float wisps(vec2 uv) {
+	vec2 p = uv * vec2(aspect * 1.6, 4.0);
+	p.y -= time * (0.25 + 1.2 * speed);
+	p.x += time * (0.08 + 0.3 * wind);
+	float sum = 0.0;
+	float amp = 0.5;
+	for (int k = 0; k < 4; k++) {
+		sum += amp * value_noise(p);
+		p = p * 2.07 + vec2(3.1, 1.7);
+		amp *= 0.5;
+	}
+	return sum;
 }
 
 // One layer of flakes: [param density] of the cells hold a flake.
@@ -68,7 +99,7 @@ void fragment() {
 	float angle = atan(to_sun.y, to_sun.x);
 	float rays = pow(max(0.0, sin(angle * 9.0 + 0.6)), 8.0) * exp(-length(to_sun) * 2.2) * 0.18;
 	float shine = smoothstep(horizon, 1.0, uv.y) * 0.06;
-	float glare = (glow + rays + shine) * sun;
+	float glare = (glow + rays + shine) * sun * (1.0 - 0.9 * fog);
 	light += vec3(1.0, 0.97, 0.88) * glare;
 	alpha += glare;
 
@@ -84,9 +115,19 @@ void fragment() {
 		alpha = alpha * (1.0 - cover) + cover;
 	}
 
-	// A soft cool vignette, darker at the corners.
+	// The veil of the fog: thin over the skier, with wisps drifting past,
+	// thicker towards the top and the edges, where the eye looks far.
+	if (fog > 0.0) {
+		float far = 1.0 - smoothstep(0.0, 0.75, uv.y);
+		float edge = smoothstep(0.25, 0.5, abs(uv.x - 0.5));
+		float veil = fog * clamp(0.12 + 0.3 * far + 0.15 * edge + 0.35 * (wisps(uv) - 0.4), 0.0, 0.8);
+		light = light * (1.0 - veil) + fog_color.rgb * veil;
+		alpha = alpha * (1.0 - veil) + veil;
+	}
+
+	// A soft cool vignette, darker at the corners; the fog washes it out.
 	vec2 off = (uv - 0.5) * vec2(aspect / 1.777, 1.0);
-	float vignette = smoothstep(0.45, 0.95, length(off)) * 0.28;
+	float vignette = smoothstep(0.45, 0.95, length(off)) * 0.28 * (1.0 - 0.7 * fog);
 	// The light (premultiplied by its alpha) over the dark corners.
 	alpha = clamp(alpha, 0.0, 1.0);
 	float out_alpha = alpha + vignette * (1.0 - alpha);

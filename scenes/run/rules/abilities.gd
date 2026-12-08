@@ -65,7 +65,7 @@ func turn_bleed_factor() -> float:
 
 ## The dead zone of the steer on top of the one of the meter, in steer units.
 func dead_zone() -> float:
-    return maxf(0.0, 0.08 - 0.01 * (turns - 1))
+    return maxf(0.0, 0.04 - 0.005 * (turns - 1))
 
 
 ## The length and the height of a jump: +8 % a step.

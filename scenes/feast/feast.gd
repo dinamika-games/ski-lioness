@@ -4,6 +4,9 @@ extends Screen
 ## snow, the feast at the hut with friends from every mountain. After the
 ## feast, the tour goes on: the other mountains wait for their stamps.
 
+## The hut at Hoch-Ybrig (cut by dev/pickups/make_pickups.py).
+const HUT: Texture2D = preload("res://scenes/feast/hut.png")
+
 var _shown := 0.0
 
 
@@ -26,16 +29,11 @@ func _process(delta: float) -> void:
 func draw_screen() -> void:
     Backdrop.draw(self, Rect2(0, 0, size.x, 520), 520.0, Mountain.by_id("hoch_ybrig"), 0.0)
     draw_rect(Rect2(0, 520, size.x, size.y - 520), Color("e8f0d8"))
-    # The hut.
-    var hut := Vector2(size.x * 0.5, 560)
-    draw_rect(Rect2(hut + Vector2(-180, -150), Vector2(360, 150)), Color("8a5a32"))
-    draw_colored_polygon(
-        PackedVector2Array(
-            [hut + Vector2(-220, -150), hut + Vector2(220, -150), hut + Vector2(0, -280)]
-        ),
-        Color("5a3a22")
-    )
-    draw_rect(Rect2(hut + Vector2(-40, -90), Vector2(80, 90)), Color("3a2214"))
+    # The hut, painted, standing on the snow.
+    var hut := Vector2(size.x * 0.5, 572)
+    var wide := 560.0
+    var tall := wide * HUT.get_height() / HUT.get_width()
+    draw_texture_rect(HUT, Rect2(hut + Vector2(-wide * 0.5, -tall), Vector2(wide, tall)), false)
     # The friends from every mountain, in a row in front of the hut.
     Drawings.fog = 0.0
     Drawings.clock = _shown

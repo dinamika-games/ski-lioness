@@ -6,21 +6,8 @@ extends RefCounted
 ## [code]rock_<n>.png[/code], cut by dev/trees/make_trees.py), several of a
 ## kind so that the forest does not look uniform; otherwise drawn in code.
 
-## How tall a painted tree of each kind stands, in metres (before its size).
-const TREE_HEIGHTS := {
-    "spruce": 7.0,
-    "fir": 7.0,
-    "larch": 7.5,
-    "pine": 6.5,
-    "cedar": 5.5,
-    "juniper": 3.2,
-    "birch": 6.5,
-    "snow_gum": 5.5,
-    "lenga": 5.5,
-}
-
-## How wide a painted rock lies, in metres (before its size).
-const ROCK_WIDTH := 1.9
+## How tall a tree stands and how wide a rock lies, and where each picture
+## meets the snow: see [TreeLooks] (`data/trees.json`).
 
 static var _pictures := {}
 
@@ -166,8 +153,8 @@ static func _painted(
     var pictures := _pictures_of(kind)
     if pictures.is_empty():
         return false
-    var tall := float(TREE_HEIGHTS.get(kind, 6.0))
-    _standing(canvas, base, k, pictures, variant, Vector2(0.0, tall))
+    var foot := base - Vector2(TreeLooks.foot_middle(kind, variant) * k, 0.0)
+    _standing(canvas, foot, k, pictures, variant, Vector2(0.0, TreeLooks.height(kind)))
     return true
 
 
@@ -177,21 +164,50 @@ static func painted_rock(canvas: CanvasItem, base: Vector2, k: float, variant: i
     var pictures := _pictures_of("rock")
     if pictures.is_empty():
         return false
-    _standing(canvas, base, k, pictures, variant, Vector2(ROCK_WIDTH, 0.0))
+    var foot := base - Vector2(TreeLooks.foot_middle("rock", variant) * k, 0.0)
+    _standing(canvas, foot, k, pictures, variant, Vector2(TreeLooks.rock_width(), 0.0))
     return true
 
 
-## The painted pictures of the [param kind] of tree (or of the rocks), or none.
-static func _pictures_of(kind: String) -> Array[Texture2D]:
-    if not _pictures.has(kind):
+## Draw a painted log (`scenes/run/view/obstacles/`, cut by
+## dev/obstacles/make_obstacles.py), lying across the run [param metres]
+## wide, [param k] pixels a metre, squashed to [param flat] of its painted
+## height, its bottom [param sink] of its
+## height below [param base]; false when there are no pictures of the kind.
+static func painted_lying(
+    canvas: CanvasItem,
+    base: Vector2,
+    k: float,
+    kind: String,
+    variant: int,
+    metres: float,
+    flat := 1.0,
+    sink := 0.0
+) -> bool:
+    var pictures := _pictures_of(kind, "obstacles")
+    if pictures.is_empty():
+        return false
+    var picture := pictures[variant % pictures.size()]
+    var wide := metres * k
+    var tall := wide * picture.get_height() / picture.get_width() * flat
+    var rect := Rect2(base + Vector2(-wide * 0.5, -tall * (1.0 - sink)), Vector2(wide, tall))
+    _draw_picture(canvas, picture, rect, (variant / pictures.size()) % 2 == 1)
+    return true
+
+
+## The painted pictures of the [param kind] of tree (or of the rocks, or of
+## the obstacles in the [param folder]), or none.
+static func _pictures_of(kind: String, folder := "trees") -> Array[Texture2D]:
+    var key := folder + "/" + kind
+    if not _pictures.has(key):
         var pictures: Array[Texture2D] = []
         while true:
-            var path := "res://scenes/run/view/trees/%s_%d.png" % [kind, pictures.size()]
+            var path := "res://scenes/run/view/%s/%s_%d.png" % [folder, kind, pictures.size()]
             if not ResourceLoader.exists(path):
                 break
             pictures.append(load(path))
-        _pictures[kind] = pictures
-    return _pictures[kind]
+        _pictures[key] = pictures
+    return _pictures[key]
 
 
 ## A painted tree or rock, [param metres] wide or tall (the other one 0:
@@ -210,8 +226,21 @@ static func _standing(
     var tall := (metres.y if metres.y > 0.0 else metres.x / aspect) * k
     var wide := tall * aspect
     Drawings.shadow(canvas, base, 1.0, wide * 0.55)
-    if (variant / pictures.size()) % 2 == 1:
-        wide = -wide
     # Sunk a little, so that the snow at its foot lies on the slope.
     var rect := Rect2(base + Vector2(-wide * 0.5, -tall * 0.98), Vector2(wide, tall))
-    canvas.draw_texture_rect(picture, rect, false, Color.WHITE.lerp(Drawings.haze, Drawings.fog))
+    _draw_picture(canvas, picture, rect, (variant / pictures.size()) % 2 == 1)
+
+
+## Draw the [param picture] into the [param rect], in the fog, mirrored if
+## [param mirror]. (2026-12-08: a rect of a negative width does not mirror:
+## Godot draws the picture as it is, a whole width to the right, and the
+## mirrored trees stood a whole tree beside their hits.)
+static func _draw_picture(
+    canvas: CanvasItem, picture: Texture2D, rect: Rect2, mirror: bool
+) -> void:
+    if not mirror:
+        Drawings.picture(canvas, picture, rect)
+        return
+    canvas.draw_set_transform(Vector2(rect.end.x, rect.position.y), 0.0, Vector2(-1, 1))
+    Drawings.picture(canvas, picture, Rect2(Vector2.ZERO, rect.size))
+    canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -48,6 +48,11 @@ var what := ""
 ## For a tree: its size, as a factor of the usual one.
 var size := 1.0
 
+## For a tree, a rock or a log: which of the pictures of its kind
+## it shows (for a tree or a rock, the hit follows the picture; see
+## [TreeLooks]).
+var variant := 0
+
 ## Whether a skier picked it up (a thing of the story, a booster, a heart,
 ## the hidden thing).
 var taken := false

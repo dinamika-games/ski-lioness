@@ -42,12 +42,7 @@ static func item(
 static func _fitted(canvas: CanvasItem, center: Vector2, r: float, picture: Texture2D) -> void:
     var size := Vector2(picture.get_size())
     var half := size * (r / maxf(size.x, size.y))
-    canvas.draw_texture_rect(
-        picture,
-        Rect2(center - half, half * 2.0),
-        false,
-        Color.WHITE.lerp(Drawings.haze, Drawings.fog)
-    )
+    Drawings.picture(canvas, picture, Rect2(center - half, half * 2.0))
 
 
 ## The picture of a thing of a story, in a circle of the [param r]: its
@@ -195,14 +190,18 @@ static func icon(
                 Drawings.c(color.lightened(0.3)),
                 line
             )
-        "stone":
-            Drawings.ellipse(canvas, center, Vector2(0.75, 0.5) * r, fill)
-            Drawings.ellipse(
-                canvas,
-                center + Vector2(-0.2, -0.15) * r,
-                Vector2(0.25, 0.12) * r,
-                Drawings.c(color.lightened(0.3))
-            )
+        "leaf":
+            # A maple leaf: five points around the middle, the top one longest.
+            var leaf := PackedVector2Array()
+            for k in 10:
+                var angle := -PI / 2.0 + TAU * k / 10.0
+                var reach := 0.35
+                if k % 2 == 0:
+                    reach = 0.95 if k == 0 else 0.8
+                leaf.append(center + Vector2.from_angle(angle) * reach * r)
+            canvas.draw_colored_polygon(leaf, fill)
+            Drawings.outline(canvas, leaf, r * 3.0)
+            canvas.draw_line(center, center + Vector2(0, 0.95) * r, ink, line)
         "tie":
             var tie := PackedVector2Array(
                 [

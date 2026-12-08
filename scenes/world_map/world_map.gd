@@ -12,6 +12,11 @@ extends Screen
 
 const MAP_FILE := "res://scenes/world_map/world_map.json"
 
+## Aunt Lina's plane, from above and from the side (cut by
+## dev/pickups/make_pickups.py).
+const PLANE_TOP: Texture2D = preload("res://scenes/world_map/plane_top.png")
+const PLANE_SIDE: Texture2D = preload("res://scenes/world_map/plane_side.png")
+
 ## The map shows the latitudes from [constant NORTH] down to [constant SOUTH].
 const NORTH := 78.0
 const SOUTH := -62.0
@@ -346,7 +351,7 @@ func draw_screen() -> void:
     else:
         var here := Mountain.by_id(Game.tour.at)
         if here != null:
-            _draw_plane(_project(here.longitude, here.latitude) + Vector2(0, -24), 0.0)
+            _draw_plane(_project(here.longitude, here.latitude) + Vector2(0, -24), 0.0, false)
     draw_rect(Rect2(0, 0, size.x, 140), Color(SEA, 0.85))
     if _flight_to != null:
         # TRANSLATORS: the flight on the world map, e.g., "To Niseko!"
@@ -405,12 +410,14 @@ func _draw_flight() -> void:
             _draw_plane(shown, direction)
 
 
-func _draw_plane(at: Vector2, direction: float) -> void:
-    draw_set_transform(at, direction, Vector2.ONE)
-    draw_rect(Rect2(-26, -7, 52, 14), Color("e8e0d0"))
-    draw_rect(Rect2(-6, -28, 14, 56), Color("d83a3a"))
-    draw_rect(Rect2(-26, -14, 8, 28), Color("d83a3a"))
-    draw_circle(Vector2(28, 0), 6.0, INK)
+## Aunt Lina's plane at [param at]: seen from above while it flies along
+## [param direction], from the side while it waits at a mountain.
+func _draw_plane(at: Vector2, direction: float, flying := true) -> void:
+    var picture := PLANE_TOP if flying else PLANE_SIDE
+    var wide := 72.0 if flying else 84.0
+    var shown := Vector2(wide, wide * picture.get_height() / picture.get_width())
+    draw_set_transform(at, direction if flying else 0.0, Vector2.ONE)
+    draw_texture_rect(picture, Rect2(-shown * 0.5, shown), false)
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

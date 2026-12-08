@@ -12,6 +12,10 @@ const PAPER := Color("fffaf0")
 ## The cards are this large by default.
 const CARD := Vector2(300, 250)
 
+## Leonie at the start gate, painted: on the start screen, and behind the
+## story at the start of a level.
+const LEONIE: Texture2D = preload("res://scenes/ui/leonie_start.jpg")
+
 var cursor: HandCursor = null
 
 ## The colour behind the mirror.
@@ -88,6 +92,16 @@ func draw_text_centered(text: String, y: float, font_size: int, color: Color) ->
         Color(1, 1, 1, 0.7)
     )
     draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, color)
+
+
+## Draw [param picture] over [param rect], cut to cover it without stretching.
+static func draw_cover(
+    canvas: CanvasItem, picture: Texture2D, rect: Rect2, color := Color.WHITE
+) -> void:
+    var whole := picture.get_size()
+    var zoom := maxf(rect.size.x / whole.x, rect.size.y / whole.y)
+    var shown := rect.size / zoom
+    canvas.draw_texture_rect_region(picture, rect, Rect2((whole - shown) * 0.5, shown), color)
 
 
 ## A panel of paper behind text, so it reads over the mirror.

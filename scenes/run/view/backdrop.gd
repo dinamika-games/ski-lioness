@@ -6,7 +6,7 @@ extends RefCounted
 ## curves (DESIGN.md, 6.1). The far mountains are the real ones, painted over
 ## from a photo (scenes/run/view/backdrops/<id>.jpg, made by
 ## dev/backdrops/paint_backdrops.py), or else drawn: peaks with the landmark
-## of the mountain. The run, the mountain screen and the lift share it.
+## of the mountain. The run and the mountain screen share it.
 
 ## The top of a panorama fades into the sky over this share of its height.
 const FADE := 0.25
@@ -100,9 +100,9 @@ static func credit(id: String) -> String:
 ## picture is joined with its mirror image, so it has no seam), the picture
 ## itself in the middle when not slid. Unless [param fixed_height] is given,
 ## one picture spans the area, reaching up to the top of the area if that is a
-## little more, but never much higher: on a screen with a low horizon (the
-## lift), it stays low under a high sky. Its top fades into the sky. Nothing
-## is drawn outside the area (the cards of the world map are small).
+## little more, but never much higher: on a screen with a low horizon, it
+## stays low under a high sky. Its top fades into the sky. Nothing is drawn
+## outside the area (the cards of the world map are small).
 static func _panorama(
     canvas: CanvasItem,
     area: Rect2,

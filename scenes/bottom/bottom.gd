@@ -3,8 +3,8 @@ extends Screen
 ## The bottom of a run (DESIGN.md, section 12): the stars of the level, big,
 ## one after the other; the things of the story, the jumps, the hearts and the
 ## hidden thing found;
-## the best time if beaten. Then the lift, or after the fifth level the stamp
-## and the training.
+## the best time if beaten. Then the choice of the next level on the mountain
+## screen, or after the fifth level the stamp and the training.
 
 ## A star comes this long after the one before.
 const STAR_SECONDS := 0.6
@@ -22,14 +22,14 @@ func build() -> void:
                 stamp.band = Color("f2c14e")
                 buttons.append(stamp)
             else:
-                # TRANSLATORS: after a level: up with the lift to the next level
-                var lift := card(tr("On to the lift"), _on_lift)
-                lift.band = Color("3aa04a")
-                buttons.append(lift)
+                # TRANSLATORS: after a level: choose the next level of the mountain
+                var next := card(tr("Next level"), _on_next)
+                next.band = Color("3aa04a")
+                buttons.append(next)
             # TRANSLATORS: ski the same level again, for more stars
             buttons.append(card(tr("Again"), _on_again))
         Game.Skiing.FREE_RIDE:
-            # TRANSLATORS: in the free ride: the lift takes the skiers up again
+            # TRANSLATORS: in the free ride: ski down again
             var again := card(tr("Up again"), _on_up_again)
             again.band = Color("3aa04a")
             buttons.append(again)
@@ -58,8 +58,8 @@ func _on_feast() -> void:
     Game.goto(Game.FEAST)
 
 
-func _on_lift() -> void:
-    Game.goto(Game.LIFT)
+func _on_next() -> void:
+    Game.goto(Game.MOUNTAIN)
 
 
 func _on_stamp() -> void:
@@ -114,15 +114,6 @@ func draw_screen() -> void:
             )
         # TRANSLATORS: the gingerbread hearts picked up in the run
         lines.append(tr("Hearts {count}").format({"count": run.hearts}))
-        if run.track.kind == Track.CLOUD:
-            if run.cloud_caught == 0:
-                # TRANSLATORS: the skier stayed ahead of the snow cloud all the way
-                lines.append(tr("Ahead of the snow cloud!"))
-            else:
-                # TRANSLATORS: how often the snow cloud caught the skier
-                lines.append(
-                    tr("The cloud caught you {count} times").format({"count": run.cloud_caught})
-                )
         if run.crashes > 0:
             # TRANSLATORS: how often the skier tumbled in the run
             lines.append(tr("Tumbles {count}").format({"count": run.crashes}))

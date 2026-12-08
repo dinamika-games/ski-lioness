@@ -29,6 +29,9 @@ func _initialize() -> void:
     _ski(LevelMaker.home(Mountain.by_id("hoch_ybrig")), "home", false)
     _check_same_twice()
     _check_animal_bump()
+    _check_tree_looks()
+    _check_branches_hit()
+    _check_crash_slide()
     _check_abilities()
     _check_tour()
     _check_save()
@@ -114,8 +117,12 @@ func _ski(track: Track, name: String, tucking: bool) -> void:
     if track.kind == Track.WARM_UP:
         _expect(run.goal_reached(), "%s: the careful bot missed the story" % name)
         _expect(run.hearts > 0, "%s: no heart picked up" % name)
-    if track.kind == Track.CLOUD and tucking:
-        _expect(run.cloud_caught == 0, "%s: the cloud caught a skier who tucks" % name)
+    if track.kind == Track.FOG:
+        _expect(track.fog_banks.size() == 3, "%s: not three patches of fog" % name)
+        _expect(track.fog_at(0.0) == 0.0, "%s: fog at the start" % name)
+        _expect(track.fog_at(track.length) == 0.0, "%s: fog at the bottom" % name)
+        var middle := (track.fog_banks[0].x + track.fog_banks[0].y) * 0.5
+        _expect(track.fog_at(middle) == 1.0, "%s: no thick fog in a patch" % name)
 
 
 ## Bumping into an animal is no crash: the animal leaps aside.
@@ -138,6 +145,65 @@ func _check_animal_bump() -> void:
     _expect(
         animal.animal_state == RunThing.AnimalState.LEAPING, "the bumped animal did not leap aside"
     )
+
+
+## Every painted tree and rock has its foot measured (run
+## `dev/trees/measure_trees.py` after painting).
+func _check_tree_looks() -> void:
+    for kind: String in Mountain.TREES + ["rock"]:
+        var pictures := 0
+        while ResourceLoader.exists("res://scenes/run/view/trees/%s_%d.png" % [kind, pictures]):
+            pictures += 1
+        _expect(
+            TreeLooks.count(kind) == pictures,
+            (
+                "%s: %d pictures, but %d feet measured in data/trees.json"
+                % [kind, pictures, TreeLooks.count(kind)]
+            )
+        )
+
+
+## A skier who skis into the low branches of a wide tree, beside its trunk,
+## crashes (2026-12-08: she skied through them).
+func _check_branches_hit() -> void:
+    for kind: String in ["spruce", "fir", "juniper"]:
+        var track := LevelMaker.level_of(Mountain.by_id("davos"), 1)
+        var run := SkiRun.new(track, Abilities.new(), 0)
+        var tree := RunThing.new(RunThing.Kind.TREE, run.z + 2.0, run.x + 1.2)
+        tree.what = kind
+        LevelMaker.shape_obstacle(tree, 1.0)
+        track.add(tree)
+        track.sort()
+        run.speed = 8.0
+        for _k in 30:
+            run.step(DT, 0.0, 0.0, false)
+        _expect(run.crashes == 1, "she skied through the low branches of a %s" % kind)
+
+
+## After a crash, she slides on down the snow past the obstacle and slows to
+## a stop, never into another solid thing; then she stands up.
+func _check_crash_slide() -> void:
+    var track := LevelMaker.level_of(Mountain.by_id("davos"), 1)
+    var run := SkiRun.new(track, Abilities.new(), 0)
+    var rock := RunThing.new(RunThing.Kind.ROCK, run.z + 2.0, run.x)
+    LevelMaker.shape_obstacle(rock, 1.0)
+    track.add(rock)
+    track.sort()
+    run.speed = 10.0
+    var crash_z := -INF
+    var stopped := false
+    for _k in 300:
+        run.step(DT, 0.0, 0.0, false)
+        if SkiRun.CRASHED in run.events:
+            crash_z = run.z
+            _expect(run.speed > 0.0, "she stopped dead at the rock")
+        if run.tumbling > 0.0 and run.speed <= 0.0:
+            stopped = true
+        if crash_z > -INF and run.tumbling <= 0.0:
+            break
+    _expect(crash_z > rock.z, "she did not end up past the rock")
+    _expect(run.z > crash_z + 1.0, "she did not slide on after the crash")
+    _expect(stopped, "she did not come to a stop in the tumble")
 
 
 func _check_same_twice() -> void:

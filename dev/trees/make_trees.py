@@ -14,7 +14,8 @@ Usage::
     python dev/trees/make_trees.py rock ~/Downloads/rocks.png
 
 The trees of a kind are numbered from 0, in the order of the pictures; the
-old pictures of the kind are removed first.
+old pictures of the kind are removed first. Then ``measure_trees.py``
+measures where every picture stands on the snow.
 """
 
 import argparse
@@ -24,6 +25,8 @@ from typing import List, Tuple
 
 import numpy as np
 from PIL import Image
+
+import measure_trees
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 OUT_DIR = REPO_ROOT / "scenes" / "run" / "view" / "trees"
@@ -107,6 +110,7 @@ def main() -> int:
                 f"{target.relative_to(REPO_ROOT)}: {tree.width}x{tree.height} from {picture.name}"
             )
             number += 1
+    measure_trees.measure()
     return 0
 
 

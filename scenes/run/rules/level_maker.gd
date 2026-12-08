@@ -14,9 +14,9 @@ extends RefCounted
 ## The free path is at least this wide on each side of its middle, in metres.
 const CORRIDOR_MIN := 1.6
 
-## A rock hits within this many metres across, by its size: the half of its
-## painted width (Trees.ROCK_WIDTH).
-const ROCK_RADIUS := 0.9
+## No tree or rock stands this close to a stream, down the run: the stream
+## crosses the whole run and the deep snow beside it (see slope.gdshader).
+const STREAM_CLEAR := 4.0
 
 ## The stretches of each kind of level: [kind of stretch, length in metres].
 const TEMPLATES := {
@@ -50,15 +50,16 @@ const TEMPLATES := {
         ["jumps", 320],
         ["open", 80],
     ],
-    Track.CLOUD:
+    Track.FOG:
     [
-        ["open", 200],
+        ["open", 150],
         ["forest", 120],
+        ["items", 160],
         ["jumps", 200],
         ["edge", 100],
-        ["open", 200],
+        ["forest_items", 160],
         ["narrow", 100],
-        ["open", 150],
+        ["open", 120],
     ],
     Track.SUMMIT:
     [
@@ -175,8 +176,19 @@ func make(mountain: Mountain, kind: String, level: int, level_seed: int) -> Trac
     _track.length = z
     _make_segments(flakes)
     _place_things(kind, flakes)
+    if kind == Track.FOG:
+        _place_fog()
     _track.sort()
     return _track
+
+
+## The patches of fog of the level in the fog (DESIGN.md, 7.2): three, each
+## 100 to 140 m long, starting at about 15 %, 45 % and 75 % of the run, so
+## that she skis into the fog, out into the clear, and in again.
+func _place_fog() -> void:
+    for share: float in [0.15, 0.45, 0.75]:
+        var from_z := _track.length * share + _rng.randf_range(-15.0, 15.0)
+        _track.fog_banks.append(Vector2(from_z, from_z + _rng.randf_range(100.0, 140.0)))
 
 
 func make_drill(mountain: Mountain, kind: String, level_seed: int) -> Track:
@@ -209,11 +221,14 @@ func make_drill(mountain: Mountain, kind: String, level_seed: int) -> Track:
         Track.DRILL_SPEED:
             _track.flags_from = drill_length - 110.0
             var flag_z := _track.flags_from
+            var row := 0
             while flag_z < drill_length:
                 for side: float in [-1.0, 1.0]:
                     var flags := _track.add(RunThing.new(RunThing.Kind.FLAGS, flag_z, side * 6.0))
-                    flags.what = "red"
+                    # Red and blue, row by row, as the gates of a slalom.
+                    flags.what = "red" if row % 2 == 0 else "blue"
                 flag_z += 10.0
+                row += 1
             for i in _track.segment_count():
                 _track.path[i] = 0.0
         Track.DRILL_TURNS:
@@ -378,16 +393,11 @@ func _add_obstacle(z: float, x: float, narrow: bool) -> void:
     var corridor := _corridor * (0.85 if narrow else 1.0)
     var rock := _track.mountain.trees == "none" or _rng.randf() < 0.18
     var thing := RunThing.new(RunThing.Kind.ROCK if rock else RunThing.Kind.TREE, z, x)
-    thing.solid = true
     if rock:
-        thing.size = _rng.randf_range(0.7, 1.3)
-        thing.radius = ROCK_RADIUS * thing.size
-        thing.height = 0.9 * thing.size
+        shape_obstacle(thing, _rng.randf_range(0.7, 1.3))
     else:
         thing.what = _track.mountain.trees
-        thing.size = _rng.randf_range(0.8, 1.25)
-        thing.radius = 0.45
-        thing.height = 6.0
+        shape_obstacle(thing, _rng.randf_range(0.8, 1.25))
     if absf(x - _track.path_at(z)) - thing.radius < corridor:
         return
     if _near_kept(z, x):
@@ -395,10 +405,29 @@ func _add_obstacle(z: float, x: float, narrow: bool) -> void:
     _track.add(thing)
 
 
+## Make the tree or the rock [param thing] solid, [param size] times the
+## usual size, with its picture and a hit as wide as the foot of that picture
+## (see [TreeLooks]).
+static func shape_obstacle(thing: RunThing, size: float) -> void:
+    thing.solid = true
+    thing.size = size
+    thing.variant = absi(hash(Vector2(thing.z, thing.x)))
+    if thing.kind == RunThing.Kind.ROCK:
+        var half := TreeLooks.foot_half_width("rock", thing.variant, TreeLooks.rock_width() * 0.5)
+        thing.radius = half * size
+        thing.height = 0.9 * size
+    else:
+        var half := TreeLooks.foot_half_width(thing.what, thing.variant, TreeLooks.TRUNK_RADIUS)
+        thing.radius = maxf(TreeLooks.TRUNK_RADIUS, half * TreeLooks.HIT_SHARE) * size
+        thing.height = TreeLooks.height(thing.what) * size
+
+
 ## Whether a jump or a thing of the story is so near that a tree there
 ## would be in the way.
 func _near_kept(z: float, x: float) -> bool:
     for thing in _track.things:
+        if thing.kind == RunThing.Kind.STREAM and absf(thing.z - z) < STREAM_CLEAR:
+            return true
         if thing.jumpable() and absf(thing.z - z) < 14.0:
             if absf(thing.x - x) < thing.radius + 2.5:
                 return true
@@ -415,6 +444,10 @@ func _near_kept(z: float, x: float) -> bool:
 func _place_decor() -> void:
     if _track.mountain.backdrop == "indoor":
         return
+    var streams: Array[float] = []
+    for thing in _track.things:
+        if thing.kind == RunThing.Kind.STREAM:
+            streams.append(thing.z)
     var z := 0.0
     var none := _track.mountain.trees == "none"
     while z < _track.length + 120.0:
@@ -432,15 +465,11 @@ func _place_decor() -> void:
                     x
                 )
                 thing.what = _track.mountain.trees
-                thing.size = _rng.randf_range(0.9, 1.4)
-                thing.solid = true
-                if none:
-                    thing.radius = ROCK_RADIUS * thing.size
-                    thing.height = 0.9 * thing.size
-                else:
-                    thing.radius = 0.45
-                    thing.height = 6.0
-                _track.add(thing)
+                shape_obstacle(thing, _rng.randf_range(0.9, 1.4))
+                if not streams.any(
+                    func(at: float) -> bool: return absf(at - thing.z) < STREAM_CLEAR
+                ):
+                    _track.add(thing)
         z += 7.0
 
 
@@ -490,6 +519,7 @@ func _add_log(z: float, x: float, half_length: float) -> void:
     var fallen := _track.add(RunThing.new(RunThing.Kind.LOG, z, x))
     fallen.radius = half_length
     fallen.height = 0.5
+    fallen.variant = absi(hash(Vector2(fallen.z, fallen.x)))
 
 
 ## Rows of gingerbread hearts along the free path.

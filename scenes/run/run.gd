@@ -1,15 +1,12 @@
 class_name RunScene
 extends Control
 
-## A run: the start gate (with the practice on the first level of a session),
+## A run: the start gate,
 ## the 2.5D view behind each skier (split in halves for two), the camera
 ## panel, a small corner with the things of the story and the hearts, the pause,
 ## and the finish (DESIGN.md, sections 5.4, 5.5, 6 and 12).
 
-enum Phase { START, PRACTICE, COUNTDOWN, SKIING, DONE, PAUSED }
-
-## The practice moves, each held until seen (DESIGN.md, 5.4).
-const PRACTICE := ["lunge_left", "lunge_right", "tuck", "jump"]
+enum Phase { START, COUNTDOWN, SKIING, DONE, PAUSED }
 
 ## The pause comes when nobody is seen for this long, or the hands are up.
 const ABSENT_PAUSE_SECONDS := 2.0
@@ -18,6 +15,10 @@ const ABSENT_PAUSE_SECONDS := 2.0
 ## player was seen again for this long (DESIGN.md, 5.5).
 const BACK_SECONDS := 0.5
 const HANDS_UP_SECONDS := 1.0
+
+## While skiing, a player who stands too far, too close or out of the
+## picture this long is told to come closer or to step back (tune).
+const MOVE_HINT_SECONDS := 1.0
 
 ## After the finish, the bottom screen comes after this long.
 const DONE_SECONDS := 2.5
@@ -32,10 +33,6 @@ const DRILL_WELL := 0.7
 ## and its panel for the text lie, as fractions of its size (the radius of the
 ## medallion as a fraction of its width).
 const STORY_CARD: Texture2D = preload("res://scenes/run/view/story_card.png")
-
-## Leonie at the start gate, behind the card of the story; it fades out in the
-## last second of the countdown, so that the run shows before the start.
-const STORY_BACKGROUND: Texture2D = preload("res://scenes/run/view/story_background.jpg")
 const MEDALLION_CENTER := Vector2(0.177, 0.597)
 const MEDALLION_RADIUS := 0.082
 const TEXT_AREA := Rect2(0.30, 0.30, 0.64, 0.56)
@@ -51,12 +48,14 @@ var _phase_before_pause := Phase.SKIING
 var _countdown := 0.0
 var _done_for := 0.0
 var _absent_for := 0.0
+var _move_hint_for := 0.0
+
+## Whether each skier was in the fog, by skier, to tell when she skis in or out.
+var _in_fog := {}
 var _paused_absent := false
 var _back_for := 0.0
 var _hands_up_for := 0.0
-var _practice_step := 0
 var _pause_buttons: Array[DwellButton] = []
-var _skip_button: DwellButton = null
 var _cursor: HandCursor = null
 
 ## The messages over each view: [text, seconds left].
@@ -117,26 +116,10 @@ func _ready() -> void:
 
 
 func _start_gate() -> void:
-    var practice := Game.skiing == Game.Skiing.LEVEL and not Game.practiced and _panel.running()
-    _phase = Phase.PRACTICE if practice else Phase.START
+    _phase = Phase.START
     # NOTE (mristin):
     # The hand detector runs only while there are buttons: it costs the pose
     # its speed.
-    _set_hands(practice)
-    _practice_step = 0
-    if _skip_button == null:
-        # TRANSLATORS: a button at the start gate which skips the practice of the moves
-        _skip_button = DwellButton.make(tr("Skip"), Vector2(220, 120), _on_skip)
-        _skip_button.key = KEY_ENTER
-        _skip_button.position = Vector2(40, size.y - 170)
-        add_child(_skip_button)
-    _skip_button.visible = _phase == Phase.PRACTICE
-
-
-func _on_skip() -> void:
-    Game.practiced = true
-    _skip_button.visible = false
-    _phase = Phase.START
     _set_hands(false)
 
 
@@ -170,8 +153,6 @@ func _process(delta: float) -> void:
     match _phase:
         Phase.START:
             _process_gate(delta)
-        Phase.PRACTICE:
-            _process_practice()
         Phase.COUNTDOWN:
             _process_countdown(delta)
         Phase.SKIING:
@@ -199,7 +180,24 @@ func _process_gate(_delta: float) -> void:
     if _all_ready():
         _phase = Phase.COUNTDOWN
         _countdown = 3.0
-        _skip_button.visible = false
+
+
+## While skiing: "COME CLOSER" or "STEP BACK" on the camera panel once a
+## player stood too far, too close or out of the picture for
+## [constant MOVE_HINT_SECONDS] (the pose estimation reads the size of the
+## body in the picture); else empty.
+func _move_hint(delta: float) -> String:
+    var status := "Ready"
+    if _panel.running():
+        for controls in _controls:
+            if CameraPanel.asks_to_move(controls.status):
+                status = controls.status
+                break
+    if status == "Ready":
+        _move_hint_for = 0.0
+        return ""
+    _move_hint_for += delta
+    return CameraPanel.command_of(status) if _move_hint_for >= MOVE_HINT_SECONDS else ""
 
 
 func _worst_status() -> String:
@@ -207,31 +205,6 @@ func _worst_status() -> String:
         if controls.status != "Ready":
             return controls.status
     return "Ready"
-
-
-func _process_practice() -> void:
-    _mirror_stance()
-    _panel.command = ""
-    var controls := _controls[0]
-    var done := false
-    match str(PRACTICE[_practice_step]):
-        "lunge_left":
-            done = controls.steer < -0.6
-        "lunge_right":
-            done = controls.steer > 0.6
-        "tuck":
-            done = controls.tuck > 0.6
-        "jump":
-            done = controls.jumped
-    if done:
-        # TRANSLATORS: praise when a move of the practice is seen
-        _say(0, tr("Good!"))
-        _practice_step += 1
-        if _practice_step >= PRACTICE.size():
-            Game.practiced = true
-            _skip_button.visible = false
-            _phase = Phase.START
-            _set_hands(false)
 
 
 ## At the start gate, the skier copies the player's stance at once (DESIGN.md,
@@ -257,7 +230,7 @@ func _process_countdown(delta: float) -> void:
 
 
 func _process_skiing(delta: float) -> void:
-    _panel.command = ""
+    _panel.command = _move_hint(delta)
     var zs: Array[float] = []
     var speeds: Array[float] = []
     for run in _runs:
@@ -279,6 +252,7 @@ func _process_skiing(delta: float) -> void:
         hands_up = hands_up or controls.hands_up
         run.step(delta, controls.steer, controls.tuck, controls.jumped)
         _measure_drill(skier, delta)
+        _tell_fog(skier)
         for event in run.events:
             _on_event(skier, event)
         if Game.skiing == Game.Skiing.DRILL and run.time >= DRILL_SECONDS and not run.finished:
@@ -297,6 +271,22 @@ func _process_skiing(delta: float) -> void:
     if all_finished:
         _phase = Phase.DONE
         _done_for = 0.0
+
+
+## Tell the skier when she skis into a patch of fog and out of it again
+## (DESIGN.md, 7.2).
+func _tell_fog(skier: int) -> void:
+    var run := _runs[skier]
+    var in_fog := run.track.fog_at(run.z) >= 0.5
+    if in_fog == bool(_in_fog.get(skier, false)):
+        return
+    _in_fog[skier] = in_fog
+    if in_fog:
+        # TRANSLATORS: the skier skis into a patch of fog: she sees less far
+        _say(skier, tr("Into the fog! Look closely!"))
+    else:
+        # TRANSLATORS: the skier skis out of a patch of fog into the clear
+        _say(skier, tr("Out of the fog!"))
 
 
 func _measure_drill(skier: int, delta: float) -> void:
@@ -346,8 +336,11 @@ func _on_event(skier: int, event: String) -> void:
         SkiRun.BOUNCED:
             # TRANSLATORS: the lucky mitten turned a crash into a bounce
             _say(skier, tr("Phew!"))
-        SkiRun.STUMBLED:
-            # TRANSLATORS: the skier stumbled over a log without jumping
+        SkiRun.FELL_IN_STREAM:
+            # TRANSLATORS: the skier fell into a stream; the kicker before it flies her over
+            _say(skier, tr("Splash! Take the kicker!"))
+        SkiRun.MISSED_LOG:
+            # TRANSLATORS: the skier fell over a log without jumping
             _say(skier, tr("Jump over the logs!"))
         SkiRun.BOOSTER:
             _say(skier, _booster_name(_runs[skier]))
@@ -357,9 +350,6 @@ func _on_event(skier: int, event: String) -> void:
         SkiRun.HIDDEN:
             # TRANSLATORS: the hidden thing of the mountain was found, e.g., "A lost mitten!"
             _say(skier, tr("You found it: {thing}!").format({"thing": tr(Game.mountain().hidden)}))
-        SkiRun.CLOUD_CAUGHT:
-            # TRANSLATORS: the snow cloud caught the skier; she pops out covered in white
-            _say(skier, tr("Poof! Snow everywhere!"))
         SkiRun.BUDDY:
             # TRANSLATORS: an animal comes to ski along, e.g., "The ibex skis with you!"
             _say(
@@ -470,7 +460,7 @@ func _pause() -> void:
 func _go_on() -> void:
     _clear_pause()
     _phase = _phase_before_pause
-    _set_hands(_phase == Phase.PRACTICE)
+    _set_hands(false)
 
 
 func _clear_pause() -> void:
@@ -485,11 +475,11 @@ func _resume() -> void:
     _clear_pause()
     if _phase_before_pause == Phase.SKIING:
         # NOTE (mristin):
-        # Back at the start gate of 5.4, without the practice.
+        # Back at the start gate of 5.4.
         _phase = Phase.START
     else:
         _phase = _phase_before_pause
-    _set_hands(_phase == Phase.PRACTICE)
+    _set_hands(false)
 
 
 func _back() -> void:
@@ -539,8 +529,6 @@ func _draw_hud() -> void:
             )
             y += 72
     match _phase:
-        Phase.PRACTICE:
-            _draw_banner(_practice_text())
         Phase.START:
             if _panel.running():
                 _draw_banner(CameraPanel.command_of(_worst_status()))
@@ -567,21 +555,6 @@ func _draw_hud() -> void:
 static func story_things(mountain: Mountain) -> String:
     var name := TranslationServer.translate(mountain.item_name)
     return name.substr(0, 1).to_upper() + name.substr(1)
-
-
-func _practice_text() -> String:
-    match str(PRACTICE[_practice_step]):
-        "lunge_left":
-            # TRANSLATORS: the practice at the start gate: a lateral lunge to the left
-            return tr("Lunge to the left!")
-        "lunge_right":
-            # TRANSLATORS: the practice at the start gate: a lateral lunge to the right
-            return tr("Lunge to the right!")
-        "tuck":
-            # TRANSLATORS: the practice at the start gate: hips down into a tuck
-            return tr("Tuck: hips down!")
-    # TRANSLATORS: the practice at the start gate: a real jump
-    return tr("Jump!")
 
 
 ## The friend of the mountain asks for help at the start (DESIGN.md, 6.5),
@@ -628,22 +601,15 @@ func _story_told() -> bool:
     return _phase == Phase.START or _phase == Phase.COUNTDOWN
 
 
-## Leonie at the start gate fills the screen behind the story, cut to cover it.
+## Leonie at the start gate fills the screen behind the story; she fades out
+## in the last second of the countdown, so that the run shows before the start.
 func _draw_story_background() -> void:
     if not _story_told():
         return
     var alpha := 1.0
     if _phase == Phase.COUNTDOWN:
         alpha = clampf(_countdown - 0.2, 0.0, 1.0)
-    var picture := STORY_BACKGROUND.get_size()
-    var zoom := maxf(size.x / picture.x, size.y / picture.y)
-    var shown := size / zoom
-    _hud.draw_texture_rect_region(
-        STORY_BACKGROUND,
-        Rect2(Vector2.ZERO, size),
-        Rect2((picture - shown) * 0.5, shown),
-        Color(1, 1, 1, alpha)
-    )
+    Screen.draw_cover(_hud, Screen.LEONIE, Rect2(Vector2.ZERO, size), Color(1, 1, 1, alpha))
 
 
 ## A banner across the middle; while the story is told, on the right under the
@@ -684,11 +650,6 @@ func _draw_corner(at: Vector2, run: SkiRun) -> void:
     if jumps > 0:
         # TRANSLATORS: the jumps made of all, in the corner of the run
         lines.append(tr("Jumps {made} / {total}").format({"made": run.jumps_made, "total": jumps}))
-    if run.cloud_z != -INF:
-        # TRANSLATORS: how far the snow cloud is behind, in metres
-        lines.append(
-            tr("Cloud {metres} m behind").format({"metres": maxi(0, int(run.z - run.cloud_z))})
-        )
     var rect := Rect2(at, Vector2(330, 56 + 40 * lines.size()))
     _hud.draw_rect(rect, Color(1, 1, 1, 0.75))
     Drawings.fog = 0.0

@@ -48,6 +48,7 @@ const COMMANDS := {
     "HipsHidden": "STEP BACK",
     "NoHeadroom": "STEP BACK",
     "TooFar": "COME CLOSER",
+    "TooClose": "STEP BACK",
     "NarrowStance": "FEET WIDER",
     "Ready": "READY",
 }

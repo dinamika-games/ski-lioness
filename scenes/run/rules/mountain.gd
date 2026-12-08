@@ -47,7 +47,7 @@ const ITEMS: Array[String] = [
     "star",
     "wood",
     "chocolate",
-    "stone",
+    "leaf",
     "tie",
 ]
 
@@ -84,7 +84,6 @@ var backdrop := ""
 var landmark := ""
 var animals: Array[String] = []
 var friend := ""
-var lift := ""
 var sky := Color("8fc4ec")
 var hidden := ""
 var souvenir := ""
@@ -165,7 +164,6 @@ static func parse(text: String, path: String) -> Mountain:
         "landmark",
         "animals",
         "friend",
-        "lift",
         "sky",
         "hidden",
         "souvenir",
@@ -196,7 +194,6 @@ static func parse(text: String, path: String) -> Mountain:
     for animal: Variant in animal_list:
         mountain.animals.append(str(animal))
     mountain.friend = str(data.get("friend", ""))
-    mountain.lift = str(data.get("lift", "chairlift"))
     mountain.sky = Color(str(data.get("sky", "8fc4ec")))
     mountain.hidden = str(data.get("hidden", ""))
     mountain.souvenir = str(data.get("souvenir", ""))

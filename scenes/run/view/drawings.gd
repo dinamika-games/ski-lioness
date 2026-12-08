@@ -53,6 +53,7 @@ static var _shadow_texture: Texture2D = null
 static var _heart_texture: Texture2D = null
 
 static var _animal_strips := {}
+static var _pickups := {}
 static var _buddy_strips := {}
 
 ## Where the skis of a painted buddy are in each frame of its strip, by id:
@@ -67,8 +68,31 @@ static func c(color: Color) -> Color:
     return faded
 
 
-static func shadow(canvas: CanvasItem, base: Vector2, s: float, width: float) -> void:
-    var radii := Vector2(width * 0.5 * s, width * 0.12 * s)
+## Draw the [param texture] (its [param region], in pixels; all of it if
+## empty) into the [param rect], with the [param alpha]. Every picture of
+## these drawings goes through here. A canvas which draws pictures its own way
+## has a method [code]draw_picture[/code] with these parameters and the
+## [member fog]: RoadView washes them out into its fog (2026-12-08); any other
+## canvas (the corner of the run, the feast) draws them as they are.
+static func picture(
+    canvas: CanvasItem, texture: Texture2D, rect: Rect2, region := Rect2(), alpha := 1.0
+) -> void:
+    if canvas.has_method("draw_picture"):
+        canvas.call("draw_picture", texture, rect, region, alpha, fog)
+        return
+    var whole := region if region.has_area() else Rect2(Vector2.ZERO, texture.get_size())
+    canvas.draw_texture_rect_region(texture, rect, whole, Color(1, 1, 1, alpha))
+
+
+## A soft shadow on the snow under a thing [param width] metres wide, and
+## [param depth] metres deep along the run (by default a share of the width,
+## for a round thing).
+static func shadow(
+    canvas: CanvasItem, base: Vector2, s: float, width: float, depth := -1.0
+) -> void:
+    if depth < 0.0:
+        depth = width * 0.24
+    var radii := Vector2(width * 0.5 * s, depth * 0.5 * s)
     if radii.x < 0.5:
         return
     # The picture is a little larger than the ellipse, for the soft edge.
@@ -159,9 +183,21 @@ static func rock(canvas: CanvasItem, base: Vector2, s: float, size: float, varia
     )
 
 
-static func fallen_log(canvas: CanvasItem, base: Vector2, s: float, half_length: float) -> void:
+## A fallen log across the run, [param half_length] metres to each side;
+## painted when there are pictures (picture number [param variant]).
+static func fallen_log(
+    canvas: CanvasItem, base: Vector2, s: float, half_length: float, variant := 0
+) -> void:
+    # NOTE (mristin):
+    # A log is long but thin: a shadow as deep as a round thing of its length
+    # reached into the next stretch of the run, which cut it off.
+    shadow(canvas, base, s, half_length * 2.0, 0.7)
+    # The painted snow at the ends of the log reaches a little past the hit;
+    # the log itself is painted fat, so it is squashed a little to the
+    # height of the jump.
+    if Trees.painted_lying(canvas, base, s, "log", variant, half_length * 2.15, 0.75, 0.04):
+        return
     var rect := Rect2(base + Vector2(-half_length, -0.55) * s, Vector2(half_length * 2.0, 0.55) * s)
-    shadow(canvas, base, s, half_length * 2.0)
     canvas.draw_rect(rect, c(Color("7a4a2a")))
     canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 0.12 * s)), c(SNOW))
     for end: float in [-half_length, half_length]:
@@ -171,27 +207,9 @@ static func fallen_log(canvas: CanvasItem, base: Vector2, s: float, half_length:
         canvas.draw_rect(rect, c(OUTLINE), false, maxf(1.0, s * 0.03))
 
 
+## The poles and the sign of a kicker; its ramp lies on the run and is
+## painted by the slope shader (see RoadView._draw_ramps).
 static func kicker(canvas: CanvasItem, base: Vector2, s: float, half_width: float) -> void:
-    var w := half_width * 0.8
-    var ramp := PackedVector2Array(
-        [
-            base + Vector2(-w, 0) * s,
-            base + Vector2(w, 0) * s,
-            base + Vector2(w * 0.9, -0.7) * s,
-            base + Vector2(-w * 0.9, -0.7) * s,
-        ]
-    )
-    canvas.draw_colored_polygon(ramp, c(Color("eaf2fb")))
-    canvas.draw_line(
-        base + Vector2(-w * 0.9, -0.7) * s,
-        base + Vector2(w * 0.9, -0.7) * s,
-        c(Color("3a7ad8")),
-        maxf(1.0, 0.12 * s)
-    )
-    canvas.draw_rect(
-        Rect2(base + Vector2(-w, -0.7) * s, Vector2(w * 2.0, 0.7) * s),
-        c(Color(0.55, 0.7, 0.9, 0.35))
-    )
     for side: float in [-1.0, 1.0]:
         var foot := base + Vector2(side * (half_width + 0.3), 0) * s
         canvas.draw_line(foot, foot + Vector2(0, -1.8) * s, c(Color("2a5ac8")), maxf(1.0, 0.1 * s))
@@ -208,28 +226,52 @@ static func kicker(canvas: CanvasItem, base: Vector2, s: float, half_width: floa
     outline(canvas, sign_points, s)
 
 
-static func stream(canvas: CanvasItem, base: Vector2, s: float, half_width: float) -> void:
-    ellipse(canvas, base, Vector2(half_width, 0.5) * s, c(Color("6aa8e0")))
-    ellipse(
-        canvas,
-        base + Vector2(0, -0.08) * s,
-        Vector2(half_width * 0.8, 0.25) * s,
-        c(Color("a8d4f4"))
-    )
+## A painted pick-up or marker (`scenes/run/view/pickups/<name>.png`, cut by
+## dev/pickups/make_pickups.py), or null while it is not painted.
+static func pickup(name: String) -> Texture2D:
+    return _strip(_pickups, "pickups", name)
 
 
-static func flags(canvas: CanvasItem, base: Vector2, s: float) -> void:
+## Draw the [param picture] standing on [param base], [param tall] pixels
+## tall, in the fog.
+static func _standing_picture(
+    canvas: CanvasItem, picture: Texture2D, base: Vector2, tall: float
+) -> void:
+    var wide := tall * picture.get_width() / picture.get_height()
+    picture(canvas, picture, Rect2(base + Vector2(-wide * 0.5, -tall), Vector2(wide, tall)))
+
+
+## Draw the [param picture] around [param center], at most [param box]
+## pixels wide and tall, in the fog.
+static func _centred_picture(
+    canvas: CanvasItem, picture: Texture2D, center: Vector2, box: float, tint := Color.WHITE
+) -> void:
+    var aspect := float(picture.get_width()) / picture.get_height()
+    var size := Vector2(box, box / aspect) if aspect >= 1.0 else Vector2(box * aspect, box)
+    picture(canvas, picture, Rect2(center - size * 0.5, size), Rect2(), tint.a)
+
+
+## A slalom flag of the [param color] ("red" or "blue").
+static func flags(canvas: CanvasItem, base: Vector2, s: float, color := "red") -> void:
+    var picture := pickup("flag_" + color)
+    if picture != null:
+        _standing_picture(canvas, picture, base + Vector2(0.0, 0.05 * s), 1.8 * s)
+        return
     canvas.draw_line(base, base + Vector2(0, -1.6) * s, c(OUTLINE), maxf(1.0, 0.06 * s))
     triangle(
         canvas,
         base + Vector2(0, -1.6) * s,
         base + Vector2(0.8, -1.35) * s,
         base + Vector2(0, -1.1) * s,
-        c(Color("e03a3a"))
+        c(Color("e03a3a") if color == "red" else Color("2a6ae0"))
     )
 
 
 static func edge_pole(canvas: CanvasItem, base: Vector2, s: float) -> void:
+    var picture := pickup("edge_pole")
+    if picture != null:
+        _standing_picture(canvas, picture, base + Vector2(0.0, 0.05 * s), 1.5 * s)
+        return
     canvas.draw_line(base, base + Vector2(0, -1.4) * s, c(Color("f07a20")), maxf(1.0, 0.09 * s))
     canvas.draw_line(
         base + Vector2(0, -1.4) * s, base + Vector2(0, -1.0) * s, c(OUTLINE), maxf(1.0, 0.09 * s)
@@ -241,6 +283,12 @@ static func booster(canvas: CanvasItem, base: Vector2, s: float, kind: String) -
     var center := base + Vector2(0, -1.3 + bob) * s
     var color: Color = BOOSTER_COLORS.get(kind, Color.WHITE)
     shadow(canvas, base, s, 1.2)
+    var picture := pickup("booster_" + kind)
+    if picture != null:
+        # The bubble breathes a little as it floats.
+        var breath := 1.0 + 0.04 * sin(clock * 3.1 + base.x * 0.01)
+        _centred_picture(canvas, picture, center, 1.6 * s * breath)
+        return
     canvas.draw_circle(center, 0.75 * s, c(Color(color.r, color.g, color.b, 0.3)))
     canvas.draw_arc(center, 0.75 * s, 0.0, TAU, 32, c(Color(1, 1, 1, 0.9)), maxf(1.0, 0.06 * s))
     canvas.draw_arc(
@@ -257,6 +305,10 @@ static func booster(canvas: CanvasItem, base: Vector2, s: float, kind: String) -
 
 ## The picture of a booster, in a circle of the [param radius].
 static func booster_icon(canvas: CanvasItem, center: Vector2, radius: float, kind: String) -> void:
+    var picture := pickup("booster_" + kind)
+    if picture != null:
+        _centred_picture(canvas, picture, center, radius * 2.4)
+        return
     var color: Color = BOOSTER_COLORS.get(kind, Color.WHITE)
     var r := radius
     match kind:
@@ -322,10 +374,12 @@ static func heart(canvas: CanvasItem, base: Vector2, s: float) -> void:
 ## A heart of [param r] (about its half width), from its picture, which is
 ## made once with smooth edges (a polygon was jagged).
 static func heart_shape(canvas: CanvasItem, center: Vector2, r: float) -> void:
+    var picture := pickup("heart")
+    if picture != null:
+        _centred_picture(canvas, picture, center, r * 2.6)
+        return
     var half := Vector2(r, r) * 1.3
-    canvas.draw_texture_rect(
-        _heart_picture(), Rect2(center - half, half * 2.0), false, Color.WHITE.lerp(haze, fog)
-    )
+    picture(canvas, _heart_picture(), Rect2(center - half, half * 2.0))
 
 
 ## The heart: brown with a soft shine at the top left and a white rim,
@@ -547,12 +601,9 @@ static func _painted_buddy(
     shadow(canvas, base, s, size.x / s * 0.6)
     var frame := int(clock / ANIMAL_FRAME_SECONDS) % ANIMAL_FRAMES
     var region := Rect2(Vector2(frame * frame_size.x, 0.0), frame_size)
-    var tint := Color.WHITE.lerp(haze, fog)
     var mirror := Vector2(signf(facing + 0.001), 1.0)
     canvas.draw_set_transform(base + Vector2(0.0, -air * s), lean * 0.3, mirror)
-    canvas.draw_texture_rect_region(
-        strip, Rect2(Vector2(-size.x * 0.5, -size.y), size), region, tint
-    )
+    picture(canvas, strip, Rect2(Vector2(-size.x * 0.5, -size.y), size), region)
     canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -579,13 +630,10 @@ static func _painted_animal(
     var lift := 3.2 if flies else 0.0
     shadow(canvas, base, s, size.x / s * (0.5 if flies else 0.8))
     var region := Rect2(Vector2(frame * frame_size.x, 0.0), frame_size)
-    var tint := Color.WHITE.lerp(haze, fog)
     canvas.draw_set_transform(
         base + Vector2(0.0, -lift * s), 0.0, Vector2(signf(facing + 0.001), 1.0)
     )
-    canvas.draw_texture_rect_region(
-        strip, Rect2(Vector2(-size.x * 0.5, -size.y), size), region, tint
-    )
+    picture(canvas, strip, Rect2(Vector2(-size.x * 0.5, -size.y), size), region)
     canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

@@ -29,6 +29,9 @@ namespace SkiLioness.Vision
 
         /// <summary>The stance is read well: "READY".</summary>
         Ready = 5,
+
+        /// <summary>The body is too big in the picture: "STEP BACK".</summary>
+        TooClose = 6,
     }
 
     /// <summary>
@@ -68,6 +71,46 @@ namespace SkiLioness.Vision
         // The numbers to tune
         // ---------------------------------------------------------------------
 
+        /// <summary>
+        /// The neutral of the steer and the standing height stand still in the
+        /// picture: the steer is the belly beside <see cref="CenterShare"/> of
+        /// the width, the tuck the belly below <see cref="StandingShare"/> of
+        /// the height (2026-12-08: the lines which followed the player drifted,
+        /// and the children did not understand them). Off, the meter learns
+        /// both from the player, as it did before (for the experiment).
+        /// </summary>
+        public bool FixedLines = true;
+
+        /// <summary>
+        /// The neutral of the steer with <see cref="FixedLines"/>, as a share of
+        /// the width of the (not mirrored) frame: the middle of the player's
+        /// part of the picture (see <see cref="PlayerSplit.MiddleOf"/>).
+        /// </summary>
+        public float CenterShare = 0.5f;
+
+        /// <summary>
+        /// The standing height of the belly with <see cref="FixedLines"/>, as a
+        /// share of the height of the frame. A child with the upper body in the
+        /// picture has the belly at about half the height (0.46 to 0.51 with the
+        /// shoulders and the hips seen and room above the shoulders); a little
+        /// lower, so that standing is no tuck.
+        /// </summary>
+        public float StandingShare = 0.53f;
+
+        /// <summary>
+        /// With <see cref="FixedLines"/>, the steer and the tuck are measured in
+        /// this share of the frame height instead of the player's unit (the
+        /// shoulder width of a child at the right distance), so that the lines
+        /// of the full steer and the full tuck stand still, too (2026-12-08:
+        /// in units, they moved whenever the player came closer or stepped
+        /// back). The jump stays in the player's unit.
+        /// </summary>
+        public float FixedUnitShare = 0.18f;
+
+        /// <summary>The unit of the steer and the tuck in pixels: fixed with <see cref="FixedLines"/>, else the player's.</summary>
+        public float JoystickUnit(float unit, int frameHeight) =>
+            FixedLines && frameHeight > 0 ? FixedUnitShare * frameHeight : unit;
+
         /// <summary>Use only the key points of at least this score.</summary>
         public float KeypointThreshold = 0.3f;
 
@@ -77,15 +120,20 @@ namespace SkiLioness.Vision
         /// <summary>The belly this many units beside the neutral give the full steer.</summary>
         public float SteerRange = 0.5f;
 
-        /// <summary>The steer is zero below this share of the full steer.</summary>
-        public float SteerDeadZone = 0.25f;
+        /// <summary>
+        /// The steer is zero below this share of the full steer (2026-12-08:
+        /// 0.25 before; with the square and the dead zone of the abilities on
+        /// top, a little steer was impossible: nothing, then a sharp turn).
+        /// </summary>
+        public float SteerDeadZone = 0.12f;
 
         /// <summary>
-        /// Beyond the dead zone, the steer grows with this power of the way to the
-        /// full steer: the sway of a player standing (about 0.2 units) steers
-        /// barely, a lunge fully.
+        /// Beyond the dead zone, the steer grows with this power of the way to
+        /// the full steer: a little softer than linear, so that the sway of a
+        /// player standing (about 0.2 units) steers a little, a lunge fully,
+        /// and every step in between a step more (2026-12-08: 2 before).
         /// </summary>
-        public float SteerCurve = 2f;
+        public float SteerCurve = 1.4f;
 
         /// <summary>
         /// The spine (from the middle of the hips up to the middle of the
@@ -187,6 +235,13 @@ namespace SkiLioness.Vision
 
         /// <summary>The body from the shoulders to the hips takes less of the frame height than this: "COME CLOSER".</summary>
         public float MinBodyHeight = 0.15f;
+
+        /// <summary>
+        /// The body from the shoulders to the hips takes more of the frame height
+        /// than this: "STEP BACK" (2026-12-08; tune): a child that close cannot
+        /// tuck or jump within the picture.
+        /// </summary>
+        public float MaxBodyHeight = 0.45f;
 
         /// <summary>The shoulders have less room than this many units above them for a jump: "STEP BACK".</summary>
         public float MinShoulderRoom = 0.6f;
@@ -334,6 +389,9 @@ namespace SkiLioness.Vision
         /// <summary>The heights of the hips and the shoulders lately, in pixels, for the jumps.</summary>
         private readonly Queue<(double T, float Hip, float Shoulder, float Belly, float Unit)> _heights = new();
 
+        private int _frameWidth;
+        private int _frameHeight;
+
         private double _last = double.NaN;
         private double _absentSince = double.NaN;
         private double _handsUpSince = double.NaN;
@@ -357,8 +415,11 @@ namespace SkiLioness.Vision
         /// <param name="pose">the pose in the pixels of the frame, or null if the player is not seen</param>
         /// <param name="unit">the unit of the player in pixels (see <see cref="BodyScale"/>)</param>
         /// <param name="frameHeight">the height of the frame in pixels</param>
-        public void Observe(double t, Pose? pose, float unit, int frameHeight)
+        /// <param name="frameWidth">the width of the frame in pixels, for <see cref="FixedLines"/></param>
+        public void Observe(double t, Pose? pose, float unit, int frameHeight, int frameWidth = 0)
         {
+            _frameWidth = frameWidth;
+            _frameHeight = frameHeight;
             double dt = double.IsNaN(_last) ? 0.0 : Math.Max(0.0, t - _last);
             _last = t;
 
@@ -607,6 +668,11 @@ namespace SkiLioness.Vision
                 return StanceStatus.TooFar;
             }
 
+            if (!float.IsNaN(signals.BodyHeight) && signals.BodyHeight > MaxBodyHeight)
+            {
+                return StanceStatus.TooClose;
+            }
+
             // NOTE (mristin):
             // Without the knees, there is no hint about the stance: the joystick
             // does not need them.
@@ -638,6 +704,19 @@ namespace SkiLioness.Vision
 
             Spine = float.IsNaN(_spineInFrame) ? float.NaN : _spineInFrame - UprightSpine;
             bool leaning = !float.IsNaN(Spine) && MathF.Abs(Spine) >= LeanFrom;
+
+            if (FixedLines && _frameWidth > 0 && _frameHeight > 0)
+            {
+                NeutralX = CenterShare * _frameWidth;
+                StandingY = StandingShare * _frameHeight;
+                _learntUnit = unit;
+                if (!float.IsNaN(_spineInFrame) && !leaning && Steer == 0f)
+                {
+                    UprightSpine = Approach(UprightSpine, _spineInFrame, dt, NeutralFollow);
+                }
+
+                return;
+            }
 
             // NOTE (mristin):
             // No calibration. Where the player stands is the middle of the feet
@@ -705,8 +784,9 @@ namespace SkiLioness.Vision
             }
         }
 
-        private void ReadJoystick(float unit)
+        private void ReadJoystick(float playerUnit)
         {
+            float unit = JoystickUnit(playerUnit, _frameHeight);
             Offset = (NeutralX - PointX) / unit;
 
             // NOTE (mristin):

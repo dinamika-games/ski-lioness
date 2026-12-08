@@ -1,12 +1,16 @@
 // The snow of the run (DESIGN.md, 6.1), drawn by RoadView.
 //
-// The view draws everything through this shader. The sun carries its UV
+// The view draws everything through this shader. The ramps of the kickers
+// carry theirs around 4 OFFSET across (see kicker_at). The sun carries its UV
 // around -OFFSET (-1..1 across its square, see RoadView._draw_sun), a ring of
 // a booster around (0, -2 OFFSET) (see Drawings.booster_rings). The strips of the slope
 // carry the world in their UV: x the metres across from the middle of the
 // run, y the metres down the run, both plus OFFSET, so that the shader tells
 // them from the other pictures (whose UV stays within 0..1). Their vertex
 // colour carries the fog in red (0 near, up to 0.6 far).
+//
+// The streams are painted into the snow, as a part of the ground (see
+// stream_at): drawn on top, a stream was cut off by the nearer strips.
 //
 // The snow is lit by the sun of the backdrop (ahead and to the right) and by
 // the blue sky: skied snow on the piste, bumpy here and scraped to ice there,
@@ -25,6 +29,18 @@ shader_type canvas_item;
 
 const float OFFSET = 2000.0;
 
+// The UV of the pictures is this far down (RoadView.PICTURE_UV).
+const float PICTURE_UV = 4.0;
+
+// The colour of the corners as drawn: in the fragment, COLOR is already
+// multiplied by the texture at UV, which for a picture in the fog is the
+// clamped edge of the picture.
+varying vec4 drawn;
+
+void vertex() {
+	drawn = COLOR;
+}
+
 uniform float half_width = 11.0;
 uniform vec4 haze : source_color = vec4(0.87, 0.91, 0.96, 1.0);
 uniform float time = 0.0;
@@ -41,6 +57,18 @@ uniform sampler2D bumps : hint_normal, filter_linear_mipmap, repeat_enable;
 
 // The normals of wind-sculpted ridges and pillows (the deep snow).
 uniform sampler2D drifts : hint_normal, filter_linear_mipmap, repeat_enable;
+
+// The streams in view (see RoadView._streams_in_view): x the middle across,
+// y the metres down the run, z the half length across (where the stream
+// goes under the snow at both ends), w a seed (its sign: the way it flows).
+const int MAX_STREAMS = 4;
+uniform vec4 streams[MAX_STREAMS];
+uniform int stream_count = 0;
+
+// The eye: where the camera is down the run, and how high it is above each
+// stream, in metres.
+uniform float eye_z = 0.0;
+uniform float eye_heights[MAX_STREAMS];
 
 // The sun: ahead (down the run, +y of the world), to the right and high.
 const vec3 SUN_DIR = vec3(0.45, 0.62, 0.64);
@@ -167,6 +195,196 @@ vec3 snow_at(vec2 p) {
 	return color;
 }
 
+// The snow of the banks in the shade.
+const vec3 SHADE = vec3(0.74, 0.83, 0.96);
+
+// A line [param x] = 0 blended over [param fw] (a pixel): 0 below, 1 above.
+float soft(float x, float fw) {
+	return smoothstep(-fw, fw, x);
+}
+
+// The water of a stream at [param q] (x along the stream from its middle,
+// y across it from its centre line, both at the water, in metres; [param fw]
+// a pixel there), between the banks at [param near] and [param far].
+vec3 water_at(vec2 q, vec2 fw, float near, float far, float flow, float seed, float tan_eye) {
+	float width = far - near;
+	float middle = 1.0 - abs((q.y - near) / max(width, 0.01) * 2.0 - 1.0);
+	vec3 shallow = vec3(0.40, 0.78, 0.92);
+	vec3 deep = vec3(0.07, 0.38, 0.66);
+	vec3 water = mix(shallow, deep, smoothstep(0.05, 0.85, middle));
+
+	// The current: soft ripple lines along the flow, bent by slow noise and
+	// drifting downstream, in two layers at their own speeds; a layer fades
+	// out where its lines would be finer than the pixels.
+	float x1 = q.x - time * 0.9 * flow;
+	float x2 = q.x - time * 1.4 * flow;
+	float bend1 = texture(macro, vec2(x1 * 0.08, q.y * 0.3) + seed).r;
+	float bend2 = texture(macro, vec2(x2 * 0.14, q.y * 0.5) + seed * 1.7).g;
+	float v1 = q.y * 6.0 + bend1 * 7.0;
+	float v2 = q.y * 10.0 - bend2 * 9.0;
+	float fw1 = fw.y * 6.0 + 0.02;
+	float fw2 = fw.y * 10.0 + 0.02;
+	float wave1 = sin(v1) * (1.0 - smoothstep(0.6, 1.6, fw1));
+	float wave2 = sin(v2) * (1.0 - smoothstep(0.6, 1.6, fw2));
+	water *= 1.0 + 0.07 * wave1 + 0.04 * wave2;
+	float crest = smoothstep(0.55, 1.0, wave1) * 0.45 + smoothstep(0.65, 1.0, wave2) * 0.3;
+	water = mix(water, vec3(0.82, 0.94, 1.0), crest * smoothstep(0.1, 0.45, middle));
+
+	// The sky in the water, the more the flatter it is seen.
+	water = mix(water, vec3(0.72, 0.86, 0.99), clamp(0.32 - tan_eye * 0.9, 0.0, 0.32));
+
+	// The far bank shades the water under it (the sun is ahead, beyond it),
+	// and the water foams a little along it.
+	float under_far = 1.0 - smoothstep(0.0, 0.55, far - q.y);
+	water = mix(water, water * vec3(0.6, 0.7, 0.88), under_far * 0.6);
+	float foam_noise = texture(macro, vec2(x2 * 0.35, q.y * 1.5) + seed * 2.3).b;
+	float foam = (1.0 - smoothstep(0.0, 0.22, far - q.y)) * smoothstep(0.42, 0.62, foam_noise);
+	foam += (1.0 - smoothstep(0.0, 0.18, q.y - near)) * smoothstep(0.5, 0.7, foam_noise) * 0.7;
+	water = mix(water, vec3(0.93, 0.97, 1.0), clamp(foam, 0.0, 1.0) * 0.75);
+
+	// Glints of the sun on the crests, soft, only near.
+	float near_eye = 1.0 - smoothstep(0.03, 0.08, fw.y);
+	vec2 cell = vec2(x1 * 2.0, q.y * 5.0);
+	vec2 id = floor(cell);
+	float h = hash(id + seed);
+	float spot = 1.0 - smoothstep(0.0, 0.35, length(fract(cell) - 0.5));
+	float glint = step(0.88, h) * spot * pow(max(0.0, sin(time * (2.5 + h * 5.0) + h * 40.0)), 6.0);
+	return water + vec3(1.0, 0.97, 0.88) * glint * 0.7 * near_eye;
+}
+
+// The far wall of the channel, [param down] metres under the snow (0 at
+// the top, [param deep] at the water): snow in the shade, bright at its
+// rounded lip, bluer and wet towards the water.
+vec3 wall_at(float along, float down, float deep, float seed) {
+	float f = clamp(down / deep, 0.0, 1.0);
+	vec3 wall = mix(vec3(0.86, 0.91, 0.99), vec3(0.60, 0.72, 0.90), smoothstep(0.0, 1.0, f));
+	float grain = texture(macro, vec2(along * 0.2, f * 0.5) + seed).b;
+	wall *= 0.96 + 0.06 * grain;
+	wall = mix(wall, vec3(0.98, 0.99, 1.0), (1.0 - smoothstep(0.0, 0.25, f)) * 0.6);
+	return mix(wall, vec3(0.38, 0.52, 0.70), smoothstep(0.7, 1.0, f) * 0.55);
+}
+
+// A stream across the run at the world position [param p] ([param fw] a
+// pixel there; seen with the eye [param tan_eye] steep, from
+// [param eye_height] above), over the
+// [param snow]: a channel cut 0.3 m into the snow, winding across the run
+// between rounded lips of snow and going under the snow at its ends;
+// through the opening the eye sees down to the flowing water, and further
+// on the far wall of the channel (it looks along the ground: what lies
+// deeper shows further away). No outlines: every edge is blended over a
+// pixel (2026-12-08: the cartoon outlines and the icicles aliased into
+// zigzags).
+vec3 stream_at(vec2 p, vec2 fw, vec3 snow, vec4 s, float tan_eye, float eye_height) {
+	const float DEEP = 0.3;
+	float along = p.x - s.x;
+	float flow = s.w < 0.0 ? -1.0 : 1.0;
+	float seed = abs(s.w);
+	// The centre line winds, the width breathes, and the ends close under
+	// snow bridges; each lip wanders on its own.
+	float centre = 0.25 * sin(along * 0.17 + seed * 5.0) + 0.12 * sin(along * 0.43 + seed * 9.0);
+	float w = 1.5 + 0.2 * sin(along * 0.31 + seed * 7.0) + 0.1 * sin(along * 0.9 + seed * 3.0);
+	w *= smoothstep(s.z + 0.5, s.z - 2.5, abs(along));
+	float near = -w + 0.06 * sin(along * 2.3 + seed * 17.0);
+	float far = w + 0.05 * sin(along * 2.1 + seed * 23.0);
+	float d = p.y - s.y - centre;
+	if (d < near - 0.6 || d > far + 0.6 || w < 0.03) {
+		return snow;
+	}
+	float aa = fw.y * 1.2 + 0.003;
+
+	// The snow beside it: blue in the hollow of the near bank, and a lit,
+	// rounded lip on the far one (it faces the sun).
+	float gap_near = near - d;
+	float gap_far = d - far;
+	vec3 outside = mix(snow, snow * SHADE, (1.0 - smoothstep(0.0, 0.5, gap_near)) * 0.4);
+	outside = mix(outside, snow * SHADE, (1.0 - smoothstep(0.0, 0.35, gap_far)) * 0.25);
+
+	// The eye goes on down: deeper by DEEP, it is further by DEEP / tan_eye.
+	// If the far wall comes first, it sees the wall.
+	float reach = d + DEEP / max(tan_eye, 0.02);
+	// reach = d + DEEP * (distance to the eye) / eye_height, so it changes
+	// by 1 + DEEP / eye_height for every metre down the run.
+	float fw_reach = fw.y * (1.0 + DEEP / max(eye_height, 0.5)) + 0.003;
+	vec3 wall = wall_at(along, (far - d) * tan_eye, DEEP, seed);
+	vec3 water = water_at(vec2(along, min(reach, far)), vec2(fw.x, fw_reach), near, far, flow, seed, tan_eye);
+	// A soft dark seam where the water meets the wall.
+	float seam = 1.0 - smoothstep(0.0, 0.12 + fw_reach * 2.0, far - reach);
+	water = mix(water, vec3(0.20, 0.34, 0.52), seam * step(reach, far) * 0.5);
+	vec3 inside = mix(water, wall, soft(reach - far, fw_reach));
+
+	// The near bank shades the water just beyond it, and its lip rounds
+	// over the opening: a soft shaded band.
+	inside *= 1.0 - (1.0 - smoothstep(0.0, 0.35, d - near)) * 0.25;
+	float lip = 1.0 - smoothstep(0.0, 0.08 + aa, d - near);
+	inside = mix(inside, snow * SHADE * 0.92, lip * 0.8);
+
+	float in_opening = soft(d - near, aa) * (1.0 - soft(d - far, aa));
+	return mix(outside, inside, in_opening);
+}
+
+// The ramp of a kicker (see RoadView._draw_ramps and SkiRun.ramp_at; the
+// numbers are the same): [param q] across (-1..1) and up (0 at its foot, 1
+// at its lip), [param lip_half] its half width at the lip over 0.9. Groomed
+// snow on a concave curve, lit by the sun as it faces, with the corduroy of
+// the groomer, a blue line of dye below the lip and a bright, rounded rim;
+// its edges blend into the snow.
+const float KICKER_LENGTH = 4.5;
+const float KICKER_LIP = 0.8;
+
+float ramp_shoulder(float u) {
+	float a = abs(u);
+	return a <= 0.55 ? 1.0 : (a >= 1.0 ? 0.0 : 0.5 + 0.5 * cos(3.14159265 * (a - 0.55) / 0.45));
+}
+
+vec4 kicker_at(vec2 q, float radius) {
+	float u = q.x;
+	float t = clamp(q.y, 0.0, 1.0);
+	float half_w = radius * (1.15 - 0.25 * t);
+	float a = abs(u);
+	float shoulder = ramp_shoulder(u);
+	float d_shoulder = a <= 0.55 || a >= 1.0 ? 0.0
+			: -0.5 * sin(3.14159265 * (a - 0.55) / 0.45) * 3.14159265 / 0.45 * sign(u);
+	float along = KICKER_LIP * 2.0 * t / KICKER_LENGTH * shoulder;
+	float across = KICKER_LIP * t * t * d_shoulder / half_w;
+
+	// The corduroy of the groomer, along the ramp; it fades out before it
+	// would be finer than the pixels.
+	float x_m = u * half_w;
+	float v = x_m * 9.0;
+	float fv = fwidth(v);
+	float cord = sin(v * 6.2831853) * (1.0 - smoothstep(0.1, 0.3, fv));
+	vec4 m = texture(macro, vec2(x_m, t * KICKER_LENGTH) * 0.09 + 0.31);
+	vec3 normal = normalize(vec3(-across - cord * 0.12 + (m.r - 0.5) * 0.1, 1.0, -along));
+
+	float sun = max(0.0, dot(normal, normalize(SUN_DIR)));
+	float sky = 0.55 + 0.45 * normal.y;
+	vec3 albedo = vec3(0.97, 0.98, 1.0) * (0.96 + 0.05 * m.b);
+	vec3 color = albedo * (SUN * sun * 0.7 + SKY * sky * 0.5);
+	color += vec3(0.02, 0.05, 0.10) * (1.0 - sun);
+	// The rounded shoulders and the foot lie in a soft blue shade.
+	color = mix(color, color * vec3(0.84, 0.9, 0.99), smoothstep(0.6, 1.0, a) * 0.6);
+	color = mix(color, color * vec3(0.9, 0.94, 1.0), (1.0 - smoothstep(0.0, 0.15, t)) * 0.4);
+
+	// The blue line of dye below the lip, a little uneven, and the rim of
+	// the lip, lit.
+	float ft = fwidth(t) + 0.002;
+	float uneven = (m.g - 0.5) * 0.02;
+	float dye = smoothstep(0.86 - ft, 0.86 + ft, t + uneven) * (1.0 - smoothstep(0.93 - ft, 0.93 + ft, t + uneven));
+	color = mix(color, vec3(0.20, 0.45, 0.86), dye * 0.9 * (1.0 - smoothstep(0.85, 1.0, a)));
+	float rim = smoothstep(0.95, 0.995, t);
+	color = mix(color, vec3(1.0, 0.99, 0.96), rim * 0.55);
+
+	// The edges: the shoulders and the foot meet the snow at its height, so
+	// they fade into it over a band, wider than a pixel; the lip stands out
+	// against the snow behind it and blends over two pixels.
+	float fu = fwidth(u) + 0.002;
+	float sides = 1.0 - smoothstep(max(0.8, 1.0 - fu * 4.0), 1.0, a);
+	float foot = smoothstep(0.0, max(0.12, ft * 4.0), t);
+	float lip = 1.0 - smoothstep(1.0 - ft * 2.5, 1.0, t);
+	float alpha = sides * foot * lip;
+	return vec4(color, alpha);
+}
+
 // The sun, on its square of -1..1: a white-hot disc with a warm rim, a
 // corona of slowly turning rays and a soft halo fading into the sky.
 vec4 sun_at(vec2 q) {
@@ -214,15 +432,38 @@ vec4 ring_at(vec2 q, vec3 color, float share) {
 }
 
 void fragment() {
-	if (UV.y < -OFFSET * 1.5) {
+	if (UV.x > OFFSET * 3.0) {
+		vec4 ramp = kicker_at(UV - vec2(4.0 * OFFSET, 0.0), COLOR.g * 10.0);
+		COLOR = vec4(mix(ramp.rgb, haze.rgb, COLOR.r), ramp.a);
+	} else if (UV.y < -OFFSET * 1.5) {
 		COLOR = ring_at(UV + vec2(0.0, 2.0 * OFFSET), COLOR.rgb, COLOR.a);
 	} else if (UV.x < -OFFSET * 0.5) {
 		COLOR = sun_at(UV + vec2(OFFSET));
 	} else if (UV.x > OFFSET * 0.5) {
 		vec2 p = UV - vec2(OFFSET);
 		vec3 color = snow_at(p);
+		// A pixel on the ground, taken here: a derivative inside a branch
+		// that differs from pixel to pixel is undefined.
+		vec2 fw = fwidth(p);
+		for (int k = 0; k < MAX_STREAMS; k++) {
+			if (k < stream_count && abs(p.y - streams[k].y) < 3.5) {
+				float tan_eye = eye_heights[k] / max(p.y - eye_z, 0.5);
+				color = stream_at(p, fw, color, streams[k], tan_eye, eye_heights[k]);
+			}
+		}
 		color = mix(color, haze.rgb, COLOR.r);
 		COLOR = vec4(color, 1.0);
+	} else if (UV.y > PICTURE_UV - 0.5) {
+		// A picture (see RoadView.draw_picture): the fog in the
+		// red, the fade in the alpha. A tint alone cannot wash it out.
+		vec4 picture = texture(TEXTURE, UV - vec2(0.0, PICTURE_UV));
+		// NOTE (mristin):
+		// As the other pictures below: their COLOR already holds the
+		// texture, and it is multiplied by it once more, so they show
+		// squared, a little darker and richer than painted. The same here,
+		// so that a picture looks the same in and out of the fog.
+		picture *= picture;
+		COLOR = vec4(mix(picture.rgb, haze.rgb, drawn.r), picture.a * drawn.a);
 	} else {
 		COLOR *= texture(TEXTURE, UV);
 	}

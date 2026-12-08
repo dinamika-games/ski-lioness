@@ -20,6 +20,16 @@ const FOCAL := 0.95
 ## How many segments ahead are drawn: 320 m, more than 3 s at top speed.
 const SEGMENTS_AHEAD := 160
 
+## In a patch of fog, the run fades to about two thirds white this many
+## metres ahead, and the fog never hides more than [constant FOG_MOST] of a
+## thing, so that a log or a tree still shows as a shadow.
+const FOG_SEE := 22.0
+const FOG_MOST := 0.96
+
+## The pictures are drawn with their UV this far down (see
+## [method draw_picture]; slope.gdshader knows it, too).
+const PICTURE_UV := 4.0
+
 ## How much a curve of 1 bends the run in the view, per metre squared.
 const CURVE_BEND := 0.0035
 
@@ -33,6 +43,13 @@ const ROW_PIXELS := 8.0
 
 ## The slope shader tells the bands of snow by this offset in their UV.
 const SLOPE_OFFSET := 2000.0
+
+## The ramp of a kicker is drawn in a grid of this many rows a segment and
+## columns across; its UV is shifted by this much across, so that the slope
+## shader tells it from the rest (see slope.gdshader).
+const RAMP_ROWS := 3
+const RAMP_COLUMNS := 16
+const KICKER_UV := SLOPE_OFFSET * 4.0
 
 const SLOPE_SHADER := preload("res://scenes/run/view/slope.gdshader")
 const SKY_SHADER := preload("res://scenes/run/view/sky_fx.gdshader")
@@ -67,9 +84,16 @@ var _last_z := 0.0
 var _spring := false
 var _slope: ShaderMaterial = null
 var _sky: ShaderMaterial = null
+
+## The fog of each segment ahead, 0 clear up to [constant FOG_MOST] (see
+## [method _fog_of]).
+var _fog := PackedFloat32Array()
 var _clock := 0.0
 var _trail: SnowTrail = null
 var _puff: Texture2D = null
+
+## How many streams the slope shader paints (see [method _streams_in_view]).
+var _stream_count := 0
 
 ## The camera of the last drawing, for [method _project].
 var _camera_z := 0.0
@@ -118,23 +142,54 @@ func _ready() -> void:
     air.material = _sky
     add_child(air)
     for run in runs:
-        var model: SkierModel = _models.get(run.skier)
-        if model == null or not is_instance_valid(model):
+        var model := _model_of(run.skier)
+        if model == null:
             model = SkierModel.new(run.skier)
             add_child(model)
             _models[run.skier] = model
 
 
+## The 3D skier of [param skier], or null; a model is freed with the view
+## it was in, while the table outlives the run.
+static func _model_of(skier: int) -> SkierModel:
+    var found: Variant = _models.get(skier)
+    if found == null or not is_instance_valid(found):
+        _models.erase(skier)
+        return null
+    return found as SkierModel
+
+
 func _pose(run: SkiRun) -> void:
-    var model: SkierModel = _models.get(run.skier)
-    if model == null or not is_instance_valid(model):
+    var model := _model_of(run.skier)
+    if model == null:
         return
     var fall := 0.0
     if run.tumbling > 0.0:
         fall = 1.0 - run.tumbling / SkiRun.TUMBLE_SECONDS
-    var in_air := clampf(run.height / 0.4, 0.0, 1.0)
-    var stumble := clampf(run.stumbling / SkiRun.STUMBLE_SECONDS, 0.0, 1.0)
-    model.pose(run.steer, run.tuck, run.heading, in_air, fall, run.tumble_side, stumble)
+    var in_air := smoothstep(0.0, 0.35, run.height)
+    # NOTE (mristin):
+    # The skis follow the arc: the tips up as she rises, down as she falls.
+    var pitch := clampf(run.lift / 4.0, -1.0, 1.0) * in_air
+    model.pose(
+        run.steer,
+        run.tuck,
+        run.heading,
+        in_air,
+        fall,
+        run.tumble_side,
+        pitch,
+        _absorb(run.landing, run.landing_depth)
+    )
+
+
+## The bend of the knees of a landing, from what is left of it ([param left],
+## 1 at the touch-down, 0 when over) and its [param depth]: quickly down,
+## slowly up again.
+static func _absorb(left: float, depth: float) -> float:
+    if left <= 0.0:
+        return 0.0
+    var t := 1.0 - left
+    return depth * smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.2, 1.0, t))
 
 
 ## The tiling noise of the slope shader: smooth patches in four channels, the
@@ -201,7 +256,20 @@ func _process(delta: float) -> void:
     for each in runs:
         _pose(each)
     _slope.set_shader_parameter("time", _clock)
+    var fog_here := track.fog_at(run.z - CAMERA_BEHIND)
+    _sky.set_shader_parameter("fog", fog_here)
+    _sky.set_shader_parameter("fog_color", track.mountain.sky.lerp(Color.WHITE, 0.82))
     _slope.set_shader_parameter("haze", track.mountain.sky.lerp(Color.WHITE, 0.7))
+    var streams := _streams_in_view(run.z - CAMERA_BEHIND)
+    var eye_y := track.height_at(run.z) + CAMERA_HEIGHT + (run.height + run.ground_lift()) * 0.35
+    var eye_heights := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+    for k in streams.size():
+        eye_heights[k] = eye_y - track.height_at(streams[k].y)
+    streams.resize(4)
+    _slope.set_shader_parameter("streams", streams)
+    _slope.set_shader_parameter("stream_count", mini(streams.size(), _stream_count))
+    _slope.set_shader_parameter("eye_z", run.z - CAMERA_BEHIND)
+    _slope.set_shader_parameter("eye_heights", eye_heights)
     _sky.set_shader_parameter("time", _clock)
     _sky.set_shader_parameter("aspect", size.x / maxf(1.0, size.y))
     _sky.set_shader_parameter("speed", run.speed / maxf(1.0, run.top_speed()))
@@ -227,7 +295,7 @@ func _draw() -> void:
     var horizon := size.y * HORIZON
     var focal := size.y * FOCAL
     var camera_z := run.z - CAMERA_BEHIND
-    var camera_y := track.height_at(run.z) + CAMERA_HEIGHT + run.height * 0.35
+    var camera_y := track.height_at(run.z) + CAMERA_HEIGHT + (run.height + run.ground_lift()) * 0.35
     var haze := track.mountain.sky.lerp(Color.WHITE, 0.7)
     _camera_z = camera_z
     _camera_y = camera_y
@@ -237,11 +305,17 @@ func _draw() -> void:
     Drawings.fog = 0.0
     Drawings.clock = run.time
 
+    _first = int(floor(camera_z / Track.SEGMENT)) + 1
+    _measure_fog(camera_z)
     Backdrop.draw(self, area, horizon, track.mountain, _backdrop_shift, _draw_sun)
+    # NOTE (mristin):
+    # The mountains and the sun fade behind a patch of fog ahead.
+    var far_fog := maxf(0.0, _fog[SEGMENTS_AHEAD] - 0.6) / (FOG_MOST - 0.6)
+    if far_fog > 0.0:
+        draw_rect(Rect2(0, 0, size.x, horizon), Color(haze, far_fog))
     draw_rect(Rect2(0, horizon, size.x, size.y - horizon), haze)
 
     # Project the segments ahead.
-    _first = int(floor(camera_z / Track.SEGMENT)) + 1
     _screen_x.resize(SEGMENTS_AHEAD + 1)
     _shift.resize(SEGMENTS_AHEAD + 1)
     _screen_y.resize(SEGMENTS_AHEAD + 1)
@@ -268,11 +342,15 @@ func _draw() -> void:
         _screen_x[n] = size.x * 0.5 + (shift - _camera_x) * scale
         _screen_y[n] = horizon + (camera_y - track.height_at(z)) * scale
 
-    # What stands on the run, by segment.
+    # What stands on the run, by segment, and the kickers, whose ramps lie
+    # on the run.
     var by_segment := {}
+    var kickers: Array[RunThing] = []
     var far_z := (_first + SEGMENTS_AHEAD) * Track.SEGMENT
-    for thing in track.things_between(camera_z + 1.0, far_z):
-        if thing.pickable() and thing.taken:
+    for thing in track.things_between(camera_z + 1.0, far_z + SkiRun.KICKER_LENGTH):
+        if thing.kind == RunThing.Kind.KICKER:
+            kickers.append(thing)
+        if thing.z >= far_z or (thing.pickable() and thing.taken):
             continue
         _put(by_segment, thing.z, thing)
     for k in runs.size():
@@ -299,17 +377,39 @@ func _draw() -> void:
         if near_y > far_y and far_y < size.y:
             _draw_band(n, near_y, far_y)
             _draw_grooves(n)
+        # NOTE (mristin):
+        # The ramps lie on the snow: drawn with their band, before what stands
+        # behind them, whose shadow reaches onto them. Drawn after it, the
+        # nearer part of a ramp cut the shadow of the skier on the part
+        # behind it in half (2026-12-08).
+        _draw_ramps(n, kickers)
         if n + 1 < SEGMENTS_AHEAD:
             _draw_standing(n + 1, by_segment)
     _draw_standing(0, by_segment)
     Drawings.fog = 0.0
     _draw_grains()
-    _draw_cloud(run)
     _draw_speed_lines(run)
 
 
 func _fog_of(n: int) -> float:
-    return minf(0.6, float(n) / SEGMENTS_AHEAD * 0.75)
+    return _fog[n] if n < _fog.size() else 0.0
+
+
+## The fog of each segment ahead from the camera at [param camera_z]: the
+## haze of the distance, up to 0.6 at the far end, or, through the patches of
+## fog of the level in the fog (DESIGN.md, 7.2), the air between the camera
+## and the segment: 1 - exp(-the fog on the way / [constant FOG_SEE]), so
+## that a patch ahead comes as a white wall and the run fades into it.
+func _measure_fog(camera_z: float) -> void:
+    _fog.resize(SEGMENTS_AHEAD + 1)
+    var thick := 0.0
+    var from_z := camera_z
+    for n in SEGMENTS_AHEAD + 1:
+        var z := (_first + n) * Track.SEGMENT
+        thick += track.fog_at((from_z + z) * 0.5) * (z - from_z) / FOG_SEE
+        from_z = z
+        var haze := minf(0.6, float(n) / SEGMENTS_AHEAD * 0.75)
+        _fog[n] = maxf(haze, minf(FOG_MOST, 1.0 - exp(-thick)))
 
 
 ## Draw what stands on the segment [param n] ahead, and its edge poles.
@@ -492,6 +592,116 @@ func _draw_band(n: int, near_y: float, far_y: float) -> void:
     RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, colors, uvs)
 
 
+## The part of the ramps of the [param kickers] on the segment [param n]
+## ahead: a grid on the curved snow of the ramp, projected as the run is,
+## which the slope shader paints by its UV (across -1..1 and up 0..1, plus
+## [constant KICKER_UV] across) and its colour (the fog in red, the half
+## width at the lip over 10 in green).
+func _draw_ramps(n: int, kickers: Array[RunThing]) -> void:
+    var from_z := (_first + n) * Track.SEGMENT
+    var to_z := from_z + Track.SEGMENT
+    for kicker in kickers:
+        var foot := kicker.z - SkiRun.KICKER_LENGTH
+        var a := maxf(foot, from_z)
+        var b := minf(kicker.z, to_z)
+        if a < b:
+            _draw_ramp_part(kicker, a, b, _fog_of(n))
+
+
+## The part of the ramp of the [param kicker] from [param a] to [param b]
+## down the run, in the [param fog]; nothing if a part of it is out of view.
+func _draw_ramp_part(kicker: RunThing, a: float, b: float, fog: float) -> void:
+    var foot := kicker.z - SkiRun.KICKER_LENGTH
+    var points := PackedVector2Array()
+    var uvs := PackedVector2Array()
+    var colors := PackedColorArray()
+    var color := Color(fog, kicker.radius / 10.0, 0.0, 1.0)
+    for row in RAMP_ROWS + 1:
+        var z := lerpf(a, b, float(row) / RAMP_ROWS)
+        var t := (z - foot) / SkiRun.KICKER_LENGTH
+        var half := SkiRun.ramp_half_width(kicker, t)
+        for column in RAMP_COLUMNS + 1:
+            var u := lerpf(-1.0, 1.0, float(column) / RAMP_COLUMNS)
+            var x := kicker.x + u * half
+            var at := _project(z, x, SkiRun.KICKER_LIP * t * t * SkiRun.ramp_shoulder(u))
+            if at.z <= 0.0:
+                return
+            points.append(Vector2(at.x, at.y))
+            uvs.append(Vector2(u + KICKER_UV, t))
+            colors.append(color)
+    var indices := PackedInt32Array()
+    var stride := RAMP_COLUMNS + 1
+    for row in RAMP_ROWS:
+        for column in RAMP_COLUMNS:
+            var k := row * stride + column
+            indices.append_array([k, k + 1, k + stride + 1, k, k + stride + 1, k + stride])
+    RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, colors, uvs)
+
+
+## The nearest streams ahead of the camera at [param camera_z] (at most
+## four), for the slope shader, which paints them into the snow: the middle
+## across, the metres down the run, the half length (across the whole run
+## and into the deep snow, whatever the hit of the stream) and a seed whose
+## sign is the way the stream flows. Sets [member _stream_count].
+func _streams_in_view(camera_z: float) -> PackedVector4Array:
+    var found := PackedVector4Array()
+    var far_z := camera_z + SEGMENTS_AHEAD * Track.SEGMENT
+    for thing in track.things_between(camera_z - 3.0, far_z):
+        if thing.kind != RunThing.Kind.STREAM:
+            continue
+        var seed := 0.1 + fmod(absf(thing.z) * 0.137, 0.8)
+        var flow := 1.0 if int(thing.z) % 2 == 0 else -1.0
+        found.append(Vector4(0.0, thing.z, track.half_width + 6.0, seed * flow))
+        if found.size() == 4:
+            break
+    _stream_count = found.size()
+    return found
+
+
+## Draw a picture of the drawings (see [method Drawings.picture]) in the
+## [param fog]. A tint only multiplies a picture after the shader, and the
+## colours of the corners of a polygon stay within 0..1, so neither can wash
+## a picture out into the white of a patch of fog (2026-12-08). The picture
+## is drawn as a polygon with its UV [constant PICTURE_UV] down, which tells
+## the slope shader that it is a picture, with the fog in the red of the
+## colour of its corners.
+func draw_picture(texture: Texture2D, rect: Rect2, region: Rect2, alpha: float, fog: float) -> void:
+    # NOTE (mristin):
+    # A polygon samples the whole sheet of a picture cut out of a sheet.
+    var sheet := texture
+    var cut := Rect2(Vector2.ZERO, Vector2(texture.get_size()))
+    var atlas := texture as AtlasTexture
+    if atlas != null:
+        sheet = atlas.atlas
+        cut = atlas.region
+    if region.has_area():
+        cut = Rect2(cut.position + region.position, region.size)
+    var size := Vector2(sheet.get_size())
+    var uv := Rect2(cut.position / size, cut.size / size)
+    uv.position.y += PICTURE_UV
+    var tint := Color(fog, 0.0, 0.0, alpha)
+    draw_polygon(
+        PackedVector2Array(
+            [
+                rect.position,
+                Vector2(rect.end.x, rect.position.y),
+                rect.end,
+                Vector2(rect.position.x, rect.end.y)
+            ]
+        ),
+        PackedColorArray([tint, tint, tint, tint]),
+        PackedVector2Array(
+            [
+                uv.position,
+                Vector2(uv.end.x, uv.position.y),
+                uv.end,
+                Vector2(uv.position.x, uv.end.y)
+            ]
+        ),
+        sheet
+    )
+
+
 ## The sun on its square, which the slope shader paints by its UV (around
 ## -SLOPE_OFFSET, -1..1): the disc of [param radius] in the middle, its
 ## halo out to four radii.
@@ -547,8 +757,11 @@ func _draw_item(
         if run.tumbling > 0.0:
             tumble = (SkiRun.TUMBLE_SECONDS - run.tumbling) * 7.0
         Drawings.booster_rings(self, base, scale, run.boosters, SkiRun.BOOSTER_SECONDS)
-        var model: SkierModel = _models.get(run.skier)
-        if model != null and is_instance_valid(model):
+        # On the ramp of a kicker, she rides up on its snow.
+        var lift := run.ground_lift()
+        base.y -= lift * scale
+        var model := _model_of(run.skier)
+        if model != null:
             Drawings.shadow(self, base, scale, 1.3)
             model.draw_on(self, base, scale, run.height)
         else:
@@ -588,17 +801,15 @@ func _draw_thing(thing: RunThing, base: Vector2, scale: float) -> void:
         return
     match thing.kind:
         RunThing.Kind.TREE:
-            Trees.tree(
-                self, base, scale, thing.what, thing.size, absi(hash(Vector2(thing.z, thing.x)))
-            )
+            Trees.tree(self, base, scale, thing.what, thing.size, thing.variant)
         RunThing.Kind.ROCK:
-            Drawings.rock(self, base, scale, thing.size, absi(hash(Vector2(thing.z, thing.x))))
+            Drawings.rock(self, base, scale, thing.size, thing.variant)
         RunThing.Kind.LOG:
-            Drawings.fallen_log(self, base, scale, thing.radius)
+            Drawings.fallen_log(self, base, scale, thing.radius, thing.variant)
         RunThing.Kind.KICKER:
             Drawings.kicker(self, base, scale, thing.radius)
         RunThing.Kind.STREAM:
-            Drawings.stream(self, base, scale, thing.radius)
+            pass  # The slope shader paints it into the snow.
         RunThing.Kind.ITEM:
             Items.item(
                 self,
@@ -610,7 +821,7 @@ func _draw_thing(thing: RunThing, base: Vector2, scale: float) -> void:
                 Items.painting(track.mountain.id)
             )
         RunThing.Kind.FLAGS:
-            Drawings.flags(self, base, scale)
+            Drawings.flags(self, base, scale, thing.what)
         RunThing.Kind.BOOSTER:
             Drawings.booster(self, base, scale, thing.what)
         RunThing.Kind.HEART:
@@ -650,25 +861,6 @@ func _draw_animal(thing: RunThing, base: Vector2, scale: float) -> void:
 
 
 ## The snow cloud rolls up from the bottom of the view when it comes close.
-func _draw_cloud(run: SkiRun) -> void:
-    if run.cloud_z == -INF:
-        return
-    var gap := run.z - run.cloud_z
-    var close := clampf(1.0 - gap / 45.0, 0.0, 1.0)
-    if close <= 0.0:
-        return
-    var top := size.y * (1.0 - 0.45 * close)
-    for k in 14:
-        var x := size.x * (k + 0.5) / 14.0
-        var wobble := sin(run.time * 2.0 + k * 1.3) * 18.0
-        draw_circle(
-            Vector2(x, top + wobble + size.y * 0.12),
-            size.y * (0.1 + 0.05 * close),
-            Color(1, 1, 1, 0.55 + 0.4 * close)
-        )
-    draw_rect(Rect2(0, top + size.y * 0.12, size.x, size.y), Color(1, 1, 1, 0.55 + 0.4 * close))
-
-
 ## Wind lines at the sides in a tuck at speed.
 func _draw_speed_lines(run: SkiRun) -> void:
     var fast := run.speed / maxf(1.0, run.top_speed())

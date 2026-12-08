@@ -6,9 +6,6 @@ extends Screen
 
 var _players_button: DwellButton = null
 
-## Leonie and Leo as on the run (see SkierModel), swaying on the snow.
-var _models: Array[SkierModel] = []
-
 
 func build() -> void:
     # TRANSLATORS: the start screen: the main mode, around the world
@@ -20,11 +17,7 @@ func build() -> void:
     _players_button = card("", _on_players)
     # TRANSLATORS: the start screen: quit the game
     var quit := card(tr("Quit"), _on_quit, Vector2(220, 250))
-    add_row([tour, free, _players_button, quit] as Array[DwellButton], 640.0)
-    for skier in 2:
-        var model := SkierModel.new(skier)
-        add_child(model)
-        _models.append(model)
+    add_row([tour, free, _players_button, quit] as Array[DwellButton], 800.0)
     _update_cards()
 
 
@@ -60,22 +53,20 @@ func _unhandled_input(event: InputEvent) -> void:
         Game.quit()
 
 
+## Leonie at the start gate, painted, and the title in the sky beside her.
 func draw_screen() -> void:
-    var mountain := Mountain.by_id("hoch_ybrig")
-    var top := Rect2(0, 0, size.x, 560)
-    Backdrop.draw(self, top, 330.0, mountain, 0.0)
-    draw_rect(Rect2(0, 330, size.x, 230), Color("f4f8fc"))
-    Drawings.fog = 0.0
-    Drawings.clock = Time.get_ticks_msec() / 1000.0
-    var lean := sin(Drawings.clock * 1.3)
-    var places: Array[float] = [0.0]
-    if Game.players == 2:
-        places = [-120.0, 120.0]
-    for skier in places.size():
-        # Leo sways the other way.
-        var sway := lean if skier == 0 else -lean
-        var model := _models[skier]
-        model.pose(sway * 0.6, 0.3, sway * 0.25, 0.0)
-        model.draw_on(self, Vector2(size.x * 0.5 + places[skier], 540), 150.0, 0.0)
+    Screen.draw_cover(self, Screen.LEONIE, Rect2(Vector2.ZERO, size))
+    var font := ThemeDB.fallback_font
     # TRANSLATORS: the title of the game on the start screen, at most 30 characters
-    draw_title(tr("Ski Lioness"), 150.0, 110)
+    var title := tr("Ski Lioness")
+    var at := Vector2(size.x * 0.48, 300)
+    for offset: Vector2 in [Vector2(4, 5), Vector2.ZERO]:
+        draw_string(
+            font,
+            at + offset,
+            title,
+            HORIZONTAL_ALIGNMENT_CENTER,
+            size.x * 0.5,
+            120,
+            Color.WHITE if offset == Vector2.ZERO else INK
+        )

@@ -10,7 +10,7 @@ extends SubViewport
 ## the skis, the shins, the thighs, the pelvis with the tail, the chest, the
 ## head, the upper arms and the forearms), merge each limb into one mesh (190
 ## parts drew too slowly on the small laptop), and pose the limbs in code
-## from the steer, the tuck, the height, the stumble and the tumble: the skis
+## from the steer, the tuck, the height and the tumble: the skis
 ## stay flat on the snow, the knees and the hips bend, the body leans into the
 ## turns; in a tumble she falls onto her side and gets up again.
 
@@ -245,8 +245,9 @@ void fragment() {
 ## [param heading] the direction of the skis in radians (to her right is
 ## positive), [param in_air] whether she flies, [param fall] how far she is
 ## through a tumble (0 none, up to 1 when she stands again), falling to
-## [param fall_side] (-1 left, 1 right), and [param stumble] how much of a
-## stumble over a log is left (0..1).
+## [param fall_side] (-1 left, 1 right), [param pitch] how far the ski tips
+## point up (1) or down (-1) along the arc of a jump, and [param absorb] how
+## deep a landing bends the knees (0..1).
 ##
 ## A tumble: the crash jolts her back, she topples onto her side in the snow,
 ## kicks her skis and flails her arms, shakes her head, and pushes herself up
@@ -258,7 +259,8 @@ func pose(
     in_air: float,
     fall := 0.0,
     fall_side := 1.0,
-    stumble := 0.0
+    pitch := 0.0,
+    absorb := 0.0
 ) -> void:
     var jolt := 0.0
     var down := 0.0
@@ -273,18 +275,19 @@ func pose(
         var off := down * (1.0 - smoothstep(0.86, 1.0, fall))
         steer *= 1.0 - off
         tuck *= 1.0 - off
-    # The kicking and flailing in the snow, and the windmill of a stumble.
+    # The kicking and flailing in the snow.
     var wiggle := sin(fall * 40.0) * lying
-    var windmill := sin(stumble * 22.0) * stumble
 
     var bend := maxf(tuck, 0.6 * absf(steer))
-    if in_air > 0.0:
-        bend = maxf(bend, 0.55)
+    # NOTE (mristin):
+    # In the air she pulls the knees up gradually as she rises, not at once
+    # (2026-12-08: the jumps felt binary), and a landing sinks into the knees.
+    bend = maxf(bend, 0.55 * in_air)
+    bend = maxf(bend, 0.8 * absorb)
     # Curled up as she falls, deep in a crouch as she gets up, and standing
     # by the end.
     var crouch := maxf(down * 0.7, up) * (1.0 - smoothstep(0.88, 1.0, fall))
     bend = maxf(bend, crouch)
-    bend = maxf(bend, 0.35 * stumble)
 
     # The legs bend in their plane: the shins forward from the ankles, the
     # thighs back from the knees, so the hips drop and move back over the
@@ -306,19 +309,20 @@ func pose(
         hips += hip * 0.5
         # The skis splay apart as she lands in the snow.
         var splay := Basis(Vector3.UP, side * deg_to_rad(25.0) * (down - up) * (1.0 - up))
+        splay = splay * Basis(Vector3.RIGHT, deg_to_rad(14.0) * pitch)
         _place("foot" + key, splay, ankle)
         _place("shin" + key, _bone(ankle, knee), ankle)
         _place("thigh" + key, _bone(knee, hip), knee)
 
     # The body leans forward over the skis, more in a tuck; the head looks
-    # ahead. A jolt or a stumble throws it back.
-    var back := deg_to_rad(30.0) * jolt + deg_to_rad(18.0) * stumble
+    # ahead. A jolt throws it back.
+    var back := deg_to_rad(30.0) * jolt
     var pelvis := Basis(Vector3.RIGHT, -deg_to_rad(20.0) * bend + back)
     _place("pelvis", pelvis, hips)
     var waist := hips + pelvis * (WAIST - Vector3(0.0, HIP.y, HIP.z))
     # Angulation: the upper body stays a little more upright than the legs.
     var chest := pelvis * Basis(Vector3.RIGHT, -deg_to_rad(35.0) * tuck)
-    chest = chest * Basis(Vector3.BACK, steer * 0.12 + windmill * 0.15)
+    chest = chest * Basis(Vector3.BACK, steer * 0.12)
     _place("chest", chest, waist)
     var neck := waist + chest * (NECK - WAIST)
     var head := chest * Basis(Vector3.RIGHT, deg_to_rad(45.0) * tuck)
@@ -327,7 +331,7 @@ func pose(
     _place("head", head, neck)
 
     # The arms: forward in a tuck, out to the sides in the air, up in the
-    # jolt, flailing in the snow, pushing her up, wheeling in a stumble.
+    # jolt, flailing in the snow, pushing her up.
     for side: float in [-1.0, 1.0]:
         var key := "_l" if side < 0.0 else "_r"
         var shoulder := waist + chest * (SHOULDER * Vector3(side, 1.0, 1.0) - WAIST)
@@ -335,9 +339,8 @@ func pose(
         lift += (
             deg_to_rad(110.0) * jolt + deg_to_rad(60.0) * up * (1.0 - smoothstep(0.8, 1.0, fall))
         )
-        lift += windmill * side * deg_to_rad(70.0)
         var raise := Basis(Vector3.RIGHT, lift)
-        var out := 10.0 + 50.0 * in_air + 70.0 * jolt + 60.0 * stumble
+        var out := 10.0 + 50.0 * in_air + 70.0 * jolt
         out += 50.0 * lying + 35.0 * wiggle * side
         var spread := Basis(Vector3.BACK, side * deg_to_rad(out))
         var upper := chest * spread * raise

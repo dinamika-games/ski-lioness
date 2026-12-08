@@ -286,7 +286,15 @@ def report_vision(recording: Recording) -> None:
             seen = sum(1 for s in recording.samples if s.score(index) >= THRESHOLD)
             print(f"  {KEYPOINTS[index]:<15} {100.0 * seen / len(recording.samples):5.1f} %")
         statuses = [s.get("status") for s in recording.samples]
-        names = ["Absent", "HipsHidden", "NoHeadroom", "TooFar", "NarrowStance", "Ready"]
+        names = [
+            "Absent",
+            "HipsHidden",
+            "NoHeadroom",
+            "TooFar",
+            "NarrowStance",
+            "Ready",
+            "TooClose",
+        ]
         shares = ", ".join(
             f"{name} {100.0 * statuses.count(float(i)) / len(statuses):.0f} %"
             for i, name in enumerate(names)

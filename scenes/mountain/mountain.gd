@@ -2,8 +2,9 @@ class_name MountainScreen
 extends Screen
 
 ## The mountain (DESIGN.md, section 12): its picture with its landmark, its
-## name and its fun fact, the local friend's welcome, the five levels in
-## their colours with their stars, and the way back to the world map.
+## name, the local friend's welcome, the five levels in their colours with
+## their stars, the fun fact told by the local friend, and the way back to the
+## world map.
 
 ## How long the welcome of a new mountain shows.
 const WELCOME_SECONDS := 4.0
@@ -63,8 +64,8 @@ static func level_name(level: int) -> String:
             # TRANSLATORS: the third level of every mountain
             return TranslationServer.translate("Jumps")
         4:
-            # TRANSLATORS: the fourth level of every mountain, racing a cloud of powder snow
-            return TranslationServer.translate("The snow cloud")
+            # TRANSLATORS: the fourth level of every mountain, through patches of fog
+            return TranslationServer.translate("In the fog")
     # TRANSLATORS: the fifth level of every mountain, from the very top
     return TranslationServer.translate("The summit run")
 
@@ -149,6 +150,7 @@ func draw_screen() -> void:
             INK
         )
         y += 38
+    _draw_fact(font)
     for skier in Game.players:
         Screen.draw_skier_card(
             self,
@@ -156,3 +158,24 @@ func draw_screen() -> void:
             skier,
             Game.tour.abilities[skier]
         )
+
+
+## The fun fact, told by the local friend, at the bottom between the card back
+## to the world map and the cards of the skiers (two of them leave room up to
+## x = 1210).
+func _draw_fact(font: Font) -> void:
+    if _mountain.fact == "":
+        return
+    var panel := Rect2(300, size.y - 180, 880, 150)
+    draw_panel(panel)
+    # TRANSLATORS: the local friend tells the fun fact of the mountain, e.g., "The kea says:"
+    var says := tr("The {friend} says:").format({"friend": tr(_mountain.friend.replace("_", " "))})
+    draw_string(
+        font, panel.position + Vector2(24, 44), says, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, INK
+    )
+    var y := panel.position.y + 84
+    for line in DwellButton._wrap(font, tr(_mountain.fact), panel.size.x - 48, 28):
+        draw_string(
+            font, Vector2(panel.position.x + 24, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, INK
+        )
+        y += 36

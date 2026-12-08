@@ -16,7 +16,6 @@ const WORLD_MAP := "res://scenes/world_map/world_map.tscn"
 const MOUNTAIN := "res://scenes/mountain/mountain.tscn"
 const RUN := "res://scenes/run/run.tscn"
 const BOTTOM := "res://scenes/bottom/bottom.tscn"
-const LIFT := "res://scenes/lift/lift.tscn"
 const TRAINING := "res://scenes/training/training.tscn"
 const FEAST := "res://scenes/feast/feast.tscn"
 
@@ -46,9 +45,6 @@ static var drills: Array[String] = ["speed", "speed"]
 
 ## The laps of the free ride, so each lap is a new run.
 static var lap := 0
-
-## Whether the practice at the start gate was done in this session.
-static var practiced := false
 
 ## The runs of the last level, for the bottom screen.
 static var last_runs: Array[SkiRun] = []
