@@ -516,9 +516,9 @@ func _miss_jump(thing: RunThing) -> void:
     jumps_missed += 1
     # NOTE (mristin):
     # A log without a jump is a fall, as a rock (2026-12-08: a stumble, which
-    # only slowed her, looked as if she skied through the log). The fall puts
-    # her just past the log, so a fall found at the end of the late window
-    # still happens at the log; then she slides on.
+    # only slowed her, looked as if she skied through the log). It is found at
+    # the end of the late window, so she falls where she is then, a little
+    # past the log, and slides on.
     if thing.kind == RunThing.Kind.LOG and not airborne():
         _hit(thing)
         events.append(MISSED_LOG)
@@ -575,7 +575,13 @@ func _hit(thing: RunThing) -> void:
     if _crash_times.size() >= EASE_CRASHES:
         _ease_ahead()
         _crash_times.clear()
-    z = thing.z + (STREAM_BANK if thing.kind == RunThing.Kind.STREAM else SKIER_RADIUS + 0.2)
+    # NOTE (mristin):
+    # Never back up the slope: a missed log is found only at the end of the
+    # late window, some metres past the log, and putting her back at it
+    # pulled the camera backwards (2026-12-08). She falls where she is.
+    z = maxf(
+        z, thing.z + (STREAM_BANK if thing.kind == RunThing.Kind.STREAM else SKIER_RADIUS + 0.2)
+    )
 
 
 ## Slide on down the snow in a tumble, slowing down, until she stops or
