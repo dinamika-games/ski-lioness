@@ -7,6 +7,10 @@ extends RefCounted
 ## the others picked up (DESIGN.md, section 6). Plain rules without drawing,
 ## stepped by [method step], so that the bots play them headless.
 
+## The kinds of falls: to the side, a roll forward over the shoulders, on
+## the tummy, and back onto the bottom.
+enum Fall { SIDE, ROLL, BELLY, BACK }
+
 ## What happened in a step, for the view and the sounds (see [member events]).
 const ITEM := "item"
 const JUMPED := "jumped"
@@ -110,16 +114,36 @@ const HOP_LIFT := 4.2
 ## crossed it on the snow).
 const LOG_LEAD := 0.45
 
-## A fall over a log or a rock tosses her up at this speed (m/s), as she
-## trips.
-const TRIP_LIFT := 3.0
+## A fall over a log or a rock tosses her up at this speed (m/s), from the
+## obstacle over it, at least this fast down the run, so that she lands
+## beyond it (2026-12-08: a toss of 0.35 m, put past the log, looked as if
+## she went through it; now some 1.4 m, with the hang time).
+const TRIP_LIFT := 6.0
+const TRIP_MIN_SPEED := 5.0
+
+## The model of the falls (see [method _choose_fall]): an obstacle lower than
+## this (metres) trips her; she is slow below and fast above these speeds
+## (m/s); she catches an edge when she hits something with the skis turned
+## further than this from the fall line (radians).
+const LOW_OBSTACLE := 1.0
+const FALL_SLOW := 9.0
+const FALL_FAST := 16.0
+const EDGE_CATCH := deg_to_rad(28.0)
+
+## She trips over a log or a rock this far before its spot, at its near
+## side, so that she falls in front of it and is tossed over it (2026-12-08:
+## tripped at its spot, she was drawn behind it, as if she went through).
+const TRIP_FACE := 0.6
 
 ## Spring boots turn a hop on the flat into a real jump.
 const SPRING_HOP_LIFT := 6.5
 const SPRING_FACTOR := 1.3
 
-## A tumble lasts this long; then the skier stands up past the obstacle at
-## this speed (DESIGN.md, 6.3).
+## How long each kind of fall lasts, up again, in seconds (tune).
+const FALL_SECONDS: Array[float] = [2.0, 2.3, 2.8, 2.2]
+
+## A fall to the side lasts this long; then the skier stands up past the
+## obstacle at this speed (DESIGN.md, 6.3).
 const TUMBLE_SECONDS := 2.0
 const RESTART_SPEED := 4.0
 
@@ -202,6 +226,12 @@ var tumbling := 0.0
 
 ## The side she falls to in a tumble, away from what she hit: -1 left, 1 right.
 var tumble_side := 1.0
+
+## How she falls in a tumble (DESIGN.md, 6.3), how long the tumble lasts, and
+## how this fall differs a little from the others of its kind (-1..1).
+var fall_kind := Fall.SIDE
+var tumble_length := TUMBLE_SECONDS
+var fall_variety := 0.0
 var finished := false
 var finish_time := 0.0
 
@@ -272,7 +302,7 @@ func step(dt: float, steer_in: float, tuck_in: float, jumped: bool) -> void:
         tumbling -= dt
         _slide(dt)
         if airborne():
-            lift -= GRAVITY * dt
+            lift -= gravity_at(lift) * dt
             height = maxf(0.0, height + lift * dt)
         if tumbling <= 0.0:
             _stand_up()
@@ -477,6 +507,19 @@ func _meet_things(z_from: float, z_to: float) -> void:
                 _take_off(thing)
                 break
 
+    # A log without a jump, or a rock in the way, trips her at its near side.
+    if not airborne():
+        for thing in track.things_between(z_from + TRIP_FACE, z_to + TRIP_FACE):
+            if absf(x - thing.x) > thing.radius + SKIER_RADIUS or thing == _last_hit:
+                continue
+            if thing.kind == RunThing.Kind.LOG and not _jumps_done.has(thing):
+                if time > _jump_wanted_until and not quiet:
+                    _miss_jump(thing)
+                    return
+            elif thing.kind == RunThing.Kind.ROCK and thing.solid:
+                _hit(thing)
+                return
+
     for thing in track.things_between(z_from, z_to):
         match thing.kind:
             RunThing.Kind.KICKER:
@@ -576,18 +619,14 @@ func _hit(thing: RunThing) -> void:
         return
     crashes += 1
     events.append(CRASHED)
-    tumbling = TUMBLE_SECONDS
-    tumble_side = 1.0 if x >= thing.x else -1.0
+    var trip := _choose_fall(thing)
     speed = clampf(speed * SLIDE_KEEP, SLIDE_MIN, SLIDE_MAX)
     height = 0.0
     lift = 0.0
     heading = 0.0
-    # She trips over a log or a rock and is tossed up a little.
-    if thing.kind == RunThing.Kind.LOG or thing.kind == RunThing.Kind.ROCK:
-        height = 0.001
-        lift = TRIP_LIFT
     if animal:
         events.append(ANIMAL_BUMPED)
+    var z_hit := z
     _crash_times.append(time)
     while not _crash_times.is_empty() and time - _crash_times[0] > EASE_SECONDS:
         _crash_times.pop_front()
@@ -601,6 +640,70 @@ func _hit(thing: RunThing) -> void:
     z = maxf(
         z, thing.z + (STREAM_BANK if thing.kind == RunThing.Kind.STREAM else SKIER_RADIUS + 0.2)
     )
+    # Tripped, she is tossed up from where she hit it (not past it), flies
+    # over it and lands beyond.
+    if trip > 0.0:
+        if thing.kind != RunThing.Kind.STREAM:
+            z = z_hit
+        height = 0.001
+        lift = trip
+        speed = maxf(speed, TRIP_MIN_SPEED)
+    tumbling = tumble_length
+
+
+## Choose how she falls from what she hit and how (DESIGN.md, 6.3): the
+## kind of fall, the side, how long it lasts and how it varies. Return the
+## speed (m/s) she is tossed up at, tripped over something low, else 0.
+##
+## NOTE (mristin):
+## A model of the falls (2026-12-08: the falls were picked at random, not by
+## what she hit). Something low at her feet (a log, a low rock, a small
+## animal) stops the skis while the body flies on: she is thrown forward,
+## rolling over her shoulders when fast or when it caught one ski (a rock,
+## an animal), landing on her tummy when slow over a log (both skis at
+## once), twisted over a shoulder when she caught it off its middle. Something tall
+## (a tree, a big rock, a tall animal) stops the body: head on, it throws her
+## back onto her bottom; glancing, it spins her onto her side, away from it.
+## Carving hard into anything, she catches an edge and falls onto her side,
+## to the outside of the turn. At a stream the skis dig into the bank and she
+## lurches onto her tummy.
+func _choose_fall(thing: RunThing) -> float:
+    var fast := clampf((speed - FALL_SLOW) / (FALL_FAST - FALL_SLOW), 0.0, 1.0)
+    # How far off the middle of the obstacle she hit it: 0 in the middle, 1 at
+    # its edge. A log is hit across its whole length.
+    var off := 0.0
+    if thing.kind != RunThing.Kind.LOG and thing.kind != RunThing.Kind.STREAM:
+        off = clampf(absf(x - thing.x) / (thing.radius + SKIER_RADIUS), 0.0, 1.0)
+    tumble_side = 1.0 if x >= thing.x else -1.0
+    # A little of chance on top, by the place of the obstacle.
+    var chance := float(absi(hash(Vector2(thing.z, thing.x))) % 1000) / 1000.0
+    var low := thing.height < LOW_OBSTACLE
+    var trip := 0.0
+    if thing.kind == RunThing.Kind.STREAM:
+        fall_kind = Fall.BELLY
+        trip = TRIP_LIFT * 0.6
+    elif absf(heading) > EDGE_CATCH:
+        fall_kind = Fall.SIDE
+        tumble_side = signf(heading)
+    elif low:
+        # A log stops both skis at once: she flies straight on, onto her
+        # tummy unless fast. A rock or an animal catches one ski and turns
+        # her over that shoulder, into the roll.
+        var turned := 0.0 if thing.kind == RunThing.Kind.LOG else 0.35
+        var rolling := fast + turned + 0.6 * (chance - 0.5)
+        fall_kind = Fall.ROLL if rolling > 0.5 else Fall.BELLY
+        trip = lerpf(TRIP_LIFT * 0.75, TRIP_LIFT, fast)
+        if fall_kind == Fall.ROLL:
+            # Rolling, she dives low into the snow, not high over it.
+            trip = lerpf(TRIP_LIFT * 0.6, TRIP_LIFT * 0.75, fast)
+    elif off + 0.3 * (chance - 0.5) < 0.45:
+        fall_kind = Fall.BACK
+    else:
+        fall_kind = Fall.SIDE
+    # Off the middle, she twists further over the shoulder on the free side.
+    fall_variety = clampf(2.0 * off - 1.0 + 0.4 * (chance - 0.5), -1.0, 1.0)
+    tumble_length = FALL_SECONDS[fall_kind] * lerpf(0.9, 1.15, fast)
+    return trip
 
 
 ## Slide on down the snow in a tumble, slowing down, until she stops or
@@ -612,6 +715,8 @@ func _slide(dt: float) -> void:
     var dz := speed * dt
     var dx := tumble_side * speed * SLIDE_ASIDE * dt
     for thing in track.things_between(z, z + dz + SKIER_RADIUS):
+        if thing == _last_hit or height > thing.height:
+            continue
         if thing.solid and absf(thing.x - (x + dx)) < thing.radius + SKIER_RADIUS:
             speed = 0.0
             return

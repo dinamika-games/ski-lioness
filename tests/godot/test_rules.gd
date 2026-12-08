@@ -180,8 +180,9 @@ func _check_branches_hit() -> void:
         _expect(run.crashes == 1, "she skied through the low branches of a %s" % kind)
 
 
-## After a crash, she slides on down the snow past the obstacle and slows to
-## a stop, never into another solid thing; then she stands up.
+## After a crash, she slides on down the snow past the obstacle (tripped by a
+## rock, tossed over it) and slows to a stop, never into another solid thing;
+## then she stands up.
 func _check_crash_slide() -> void:
     var track := LevelMaker.level_of(Mountain.by_id("davos"), 1)
     var run := SkiRun.new(track, Abilities.new(), 0)
@@ -201,7 +202,9 @@ func _check_crash_slide() -> void:
             stopped = true
         if crash_z > -INF and run.tumbling <= 0.0:
             break
-    _expect(crash_z > rock.z, "she did not end up past the rock")
+    # She trips at the near side of the rock and is tossed over it.
+    _expect(crash_z > rock.z - 1.0, "she tripped far before the rock")
+    _expect(run.z > rock.z, "she did not end up past the rock")
     _expect(run.z > crash_z + 1.0, "she did not slide on after the crash")
     _expect(stopped, "she did not come to a stop in the tumble")
 

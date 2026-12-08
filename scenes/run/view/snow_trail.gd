@@ -44,6 +44,11 @@ var apart: Array[float] = []
 var _skiers := 0
 var _due: Array[float] = []
 
+## Per skier, how far through a tumble she was, and how high, the last frame:
+## to find when her body meets the snow.
+var _fall_before: Array[float] = []
+var _height_before: Array[float] = []
+
 ## The buddy seen last beside each skier, where it was and how high.
 var _buddies: Array = []
 var _buddy_z: Array[float] = []
@@ -110,12 +115,48 @@ func step(runs: Array[SkiRun], delta: float) -> void:
         grain[H] = maxf(0.0, grain[H] + grain[VH] * delta)
         grains[k] = grain
     for k in mini(runs.size(), _skiers):
+        _dust_of_fall(k, runs[k])
         var skier := _skis_of(runs[k])
         _carve(k, skier)
         _throw(k, skier, delta)
         var buddy := _skis_of_buddy(k, runs[k], delta)
         _carve(_skiers + k, buddy)
         _throw(_skiers + k, buddy, delta)
+
+
+## Snow dust where her body meets the snow in a tumble: where she lands,
+## tossed up, and where the fall throws her into it (see
+## [constant SkierModel.IMPACTS]).
+func _dust_of_fall(k: int, run: SkiRun) -> void:
+    while _fall_before.size() <= k:
+        _fall_before.append(0.0)
+        _height_before.append(0.0)
+    var fall := 0.0
+    if run.tumbling > 0.0:
+        fall = 1.0 - run.tumbling / run.tumble_length
+        var ahead := 0.6 if run.fall_kind != SkiRun.Fall.BACK else -0.3
+        if _height_before[k] > 0.0 and run.height <= 0.0:
+            _dust(run, ahead, 1.0)
+        for impact: Array in SkierModel.IMPACTS[run.fall_kind]:
+            if _fall_before[k] < float(impact[0]) and fall >= float(impact[0]):
+                _dust(run, float(impact[1]), 0.8)
+    _fall_before[k] = fall
+    _height_before[k] = run.height
+
+
+## A burst of snow dust around [param run], [param ahead] metres down the run
+## of her feet, as big as [param much].
+func _dust(run: SkiRun, ahead: float, much: float) -> void:
+    var skis := Skis.new()
+    skis.z = run.z + ahead
+    skis.x = run.x
+    skis.width = 3.0
+    for n in int(34 * much):
+        var angle := TAU * n / (34.0 * much)
+        var out := Vector2(cos(angle), sin(angle)) * randf_range(0.6, 2.2)
+        _add(skis, PUFF, out.y + run.speed * 0.5, out.x, randf_range(0.4, 1.4), 0.0)
+    for n in int(18 * much):
+        _add(skis, CRYSTAL, run.speed * 0.5, randf_range(-2.0, 2.0), randf_range(0.8, 2.4), 0.0)
 
 
 func _skis_of(run: SkiRun) -> Skis:

@@ -9,6 +9,11 @@ extends Control
 
 ## The camera rides this far behind the skier and this high above the snow.
 const CAMERA_BEHIND := 7.0
+
+## A skier higher than this above the snow is drawn over what lies within
+## this many metres in front of her (see [method _order_z]).
+const AIR_OVER_HEIGHT := 0.0
+const AIR_OVER := 3.0
 const CAMERA_HEIGHT := 3.2
 
 ## The horizon lies at this share of the height of the view.
@@ -165,7 +170,7 @@ func _pose(run: SkiRun) -> void:
         return
     var fall := 0.0
     if run.tumbling > 0.0:
-        fall = 1.0 - run.tumbling / SkiRun.TUMBLE_SECONDS
+        fall = 1.0 - run.tumbling / run.tumble_length
     var in_air := smoothstep(0.0, 0.35, run.height)
     # NOTE (mristin):
     # The skis follow the arc: the tips up as she rises, down as she falls.
@@ -178,7 +183,9 @@ func _pose(run: SkiRun) -> void:
         fall,
         run.tumble_side,
         pitch,
-        _absorb(run.landing, run.landing_depth)
+        _absorb(run.landing, run.landing_depth),
+        run.fall_kind as SkierModel.Fall,
+        run.fall_variety
     )
 
 
@@ -354,7 +361,7 @@ func _draw() -> void:
             continue
         _put(by_segment, thing.z, thing)
     for k in runs.size():
-        _put(by_segment, runs[k].z, runs[k])
+        _put(by_segment, _order_z(runs[k]), runs[k])
         var buddies := runs[k].buddies
         if buddies != null and buddies.current != null and buddies.current.visible():
             _put(by_segment, buddies.current.z, buddies.current)
@@ -535,7 +542,20 @@ func _put(by_segment: Dictionary, z: float, item: Variant) -> void:
 
 
 func _farther_first(a: Variant, b: Variant) -> bool:
-    return _z_of(a) > _z_of(b)
+    return _order_z(a) > _order_z(b)
+
+
+## Where [param item] stands in the order of drawing, from the back: at its
+## place, except a skier in the air, who is drawn over what lies within
+## [constant AIR_OVER] metres in front of her, as she flies over it
+## (2026-12-08: tossed over a log, she rose from behind it, as if she went
+## through it).
+func _order_z(item: Variant) -> float:
+    if item is SkiRun:
+        var run: SkiRun = item
+        if run.height > AIR_OVER_HEIGHT:
+            return run.z - AIR_OVER
+    return _z_of(item)
 
 
 func _z_of(item: Variant) -> float:
@@ -743,6 +763,9 @@ func _draw_item(
     var depth := z - camera_z
     if depth < 1.0:
         return
+    # Drawn in the order of another segment (see [method _order_z]), it stands
+    # in its own.
+    n = int(floor(z / Track.SEGMENT)) - _first
     var share := clampf((z - (_first + n) * Track.SEGMENT) / Track.SEGMENT, 0.0, 1.0)
     var scale := focal / depth
     var middle := _middle_x(n, share, scale)
@@ -755,7 +778,7 @@ func _draw_item(
         var base := Vector2(middle + run.x * scale, y)
         var tumble := 0.0
         if run.tumbling > 0.0:
-            tumble = (SkiRun.TUMBLE_SECONDS - run.tumbling) * 7.0
+            tumble = (run.tumble_length - run.tumbling) * 7.0
         Drawings.booster_rings(self, base, scale, run.boosters, SkiRun.BOOSTER_SECONDS)
         # On the ramp of a kicker, she rides up on its snow.
         var lift := run.ground_lift()

@@ -14,6 +14,9 @@ extends SubViewport
 ## stay flat on the snow, the knees and the hips bend, the body leans into the
 ## turns; in a tumble she falls onto her side and gets up again.
 
+## The kinds of falls (as [enum SkiRun.Fall]).
+enum Fall { SIDE, ROLL, BELLY, BACK }
+
 ## The model is this many metres tall per unit (the 2D skier was about 1.6 m).
 const METRES_PER_UNIT := 0.7
 
@@ -51,6 +54,94 @@ const LEO_COLORS := {
 const TAIL_SUFFIX := "/tail"
 
 const MODEL := preload("res://scenes/run/view/models/leonie_ski.glb")
+
+## The falls other than to the side, as keys along the tumble (0 to 1): the
+## time, the pitch of the whole body forward (-) or back (+) around a point
+## this high above the soles (degrees, units), the twist to the side she
+## falls to (degrees), the bend of the legs (0..1), the arms raised forward
+## and spread (degrees), how far she sinks into the snow (units), how much
+## she kicks her skis and shakes her head, and how far her knees fold her
+## lower legs and skis up behind her (degrees). Between two keys the pose
+## eases in and out.
+##
+## NOTE (mristin):
+## Thrown forward by something low at her feet, she rolls as a judoka does a
+## forward breakfall (mae mawari ukemi), in one flow: the leading arm
+## reaches forward and down in a curve, the other tucks in; she rolls
+## diagonally from that shoulder across her back to the other hip and comes
+## up in a crouch on her feet; she curls into it before she touches down
+## (2026-12-09: she fell down first and then rolled, and sat in the snow).
+## Or she flies with her arms ahead, her skis level, and lands on her tummy;
+## the tips dig in, her knees fold and her skis whip up behind her back
+## (2026-12-09: the skis stayed on the snow and the ankles bent); she pushes
+## herself up and gets her feet under her. Hit by something tall, she sits
+## back onto her bottom with the skis up, leans forward over the skis and
+## rises out of the crouch.
+const T := 0
+const PITCH := 1
+const AROUND := 2
+const TWIST := 3
+const BEND := 4
+const ARMS_UP := 5
+const ARMS_OUT := 6
+const SINK := 7
+const KICK := 8
+const SHAKE := 9
+const FOLD := 10
+
+const ROLL_KEYS := [
+    [0.00, 0, 0.6, 0, 0.3, 15, 10, 0.0, 0, 0, 0],
+    [0.08, -30, 0.6, 0, 0.5, 100, 15, 0.0, 0, 0, 0],
+    [0.20, -90, 0.6, 0, 0.8, 130, 15, 0.0, 0, 0, 0],
+    [0.28, -160, 0.6, 0, 1.0, 125, 15, 0.1, 0, 0, 0],
+    [0.38, -260, 0.6, 0, 1.0, 70, 25, 0.15, 0, 0, 0],
+    [0.46, -330, 0.6, 0, 1.0, 45, 30, 0.12, 0, 0, 0],
+    [0.52, -360, 0.6, 0, 1.0, 40, 30, 0.1, 0, 0, 0],
+    [0.64, -360, 0.6, 0, 1.0, 30, 30, 0.05, 0, 1, 0],
+    [0.80, -360, 0.6, 0, 0.5, 20, 15, 0.0, 0, 0, 0],
+    [1.00, -360, 0.6, 0, 0.3, 15, 10, 0.0, 0, 0, 0],
+]
+
+const BELLY_KEYS := [
+    [0.00, 0, 0.68, 0, 0.3, 15, 10, 0.0, 0, 0, 0],
+    [0.12, -40, 0.68, 10, 0.0, 140, 25, 0.05, 0, 0, 0],
+    [0.34, -75, 0.68, 20, 0.0, 170, 30, 0.25, 0, 0, 0],
+    [0.42, -92, 0.68, 20, 0.0, 170, 45, 0.5, 0, 0, 70],
+    [0.48, -87, 0.68, 15, 0.0, 165, 45, 0.44, 0, 0, 140],
+    [0.62, -90, 0.68, 10, 0.0, 160, 50, 0.47, 1, 0, 115],
+    [0.70, -88, 0.68, 5, 0.0, 150, 40, 0.47, 0, 1, 95],
+    [0.77, -86, 0.68, 0, 0.0, 120, 30, 0.47, 0, 0, 0],
+    [0.84, -50, 0.5, 0, 0.0, 60, 15, 0.2, 0, 0, 0],
+    [0.91, -25, 0.3, 0, 0.9, 50, 15, 0.05, 0, 0, 0],
+    [0.96, -8, 0.3, 0, 0.5, 30, 10, 0.0, 0, 0, 0],
+    [1.00, 0, 0.3, 0, 0.3, 15, 10, 0.0, 0, 0, 0],
+]
+
+const BACK_KEYS := [
+    [0.00, 0, 0.3, 0, 0.3, 15, 10, 0.0, 0, 0, 0],
+    [0.06, 20, 0.3, 0, 0.4, 120, 60, 0.0, 0, 0, 0],
+    [0.22, 55, 0.3, 0, 1.0, 60, 70, 0.3, 0, 0, 0],
+    [0.30, 75, 0.3, 6, 1.0, 40, 80, 0.3, 0.8, 0, 0],
+    [0.40, 50, 0.3, 0, 1.0, 20, 70, 0.3, 0, 0, 0],
+    [0.62, 50, 0.3, 0, 1.0, 20, 70, 0.3, 0, 1, 0],
+    [0.76, -25, 0.3, 0, 1.0, 70, 20, 0.08, 0, 0, 0],
+    [0.90, -8, 0.3, 0, 0.5, 30, 10, 0.0, 0, 0, 0],
+    [1.00, 0, 0.3, 0, 0.3, 15, 10, 0.0, 0, 0, 0],
+]
+
+## How much the skis stay flat on the snow against the pitch of the body, by
+## the kind of fall: rolling over, they go over with her; folded up behind
+## her (see [constant FOLD]), they go with the lower legs.
+const SKIS_FLAT: Array[float] = [0.0, 0.0, 1.0, 0.6]
+
+## When her body meets the snow in a fall, along the tumble (as its keys),
+## and how far ahead of her feet (metres): the snow puffs up there (see
+## [SnowTrail]). Tossed up, she also meets it where she lands.
+const IMPACTS := [[[0.3, 0.0]], [[0.38, 0.5]], [], [[0.22, -0.3]]]
+
+## The forward roll turns around an axis this far from across her body, so
+## that she rolls from the leading shoulder to the other hip.
+const ROLL_DIAGONAL := 40.0
 
 ## The limbs by name: the mesh, posed each frame.
 var _limbs := {}
@@ -246,12 +337,15 @@ void fragment() {
 ## positive), [param in_air] whether she flies, [param fall] how far she is
 ## through a tumble (0 none, up to 1 when she stands again), falling to
 ## [param fall_side] (-1 left, 1 right), [param pitch] how far the ski tips
-## point up (1) or down (-1) along the arc of a jump, and [param absorb] how
-## deep a landing bends the knees (0..1).
+## point up (1) or down (-1) along the arc of a jump, [param absorb] how
+## deep a landing bends the knees (0..1), [param fall_kind] the kind of the
+## tumble ([enum Fall]) and [param variety] (-1..1) how this one differs a
+## little from the others of its kind.
 ##
-## A tumble: the crash jolts her back, she topples onto her side in the snow,
-## kicks her skis and flails her arms, shakes her head, and pushes herself up
-## through a deep crouch.
+## A fall to the side: the crash jolts her back, she topples onto her side in
+## the snow, kicks her skis and flails her arms, shakes her head, and pushes
+## herself up through a deep crouch. The others follow their keys (see
+## [constant ROLL_KEYS]).
 func pose(
     steer: float,
     tuck: float,
@@ -260,8 +354,13 @@ func pose(
     fall := 0.0,
     fall_side := 1.0,
     pitch := 0.0,
-    absorb := 0.0
+    absorb := 0.0,
+    fall_kind := Fall.SIDE,
+    variety := 0.0
 ) -> void:
+    if fall > 0.0 and fall_kind != Fall.SIDE:
+        _pose_fall(steer, tuck, heading, fall, fall_side, fall_kind, variety)
+        return
     var jolt := 0.0
     var down := 0.0
     var lying := 0.0
@@ -365,6 +464,147 @@ func pose(
         * Transform3D(Basis.IDENTITY, -edge)
         * Transform3D(yaw * roll, Vector3.ZERO)
     )
+
+
+## The pose along the keys of a [param kind] of fall, [param fall] of the
+## way through it (see [constant ROLL_KEYS]).
+func _pose_fall(
+    steer: float,
+    tuck: float,
+    heading: float,
+    fall: float,
+    fall_side: float,
+    kind: Fall,
+    variety: float
+) -> void:
+    var keys := ROLL_KEYS
+    if kind == Fall.BELLY:
+        keys = BELLY_KEYS
+    elif kind == Fall.BACK:
+        keys = BACK_KEYS
+    var key := _key_at(keys, fall)
+    # She lets go of the steer and the tuck as she falls, and takes them up
+    # again as she stands.
+    var off := smoothstep(0.0, 0.1, fall) * (1.0 - smoothstep(0.9, 1.0, fall))
+    steer *= 1.0 - off
+    tuck *= 1.0 - off
+    var bend := lerpf(maxf(tuck, 0.6 * absf(steer)), key[BEND], off)
+    var kick := sin(fall * 40.0) * key[KICK]
+    var shake := sin(fall * 26.0) * 0.5 * key[SHAKE]
+    # The arm she rolls over leads; the other one tucks in.
+    var lead := fall_side
+
+    var hips := Vector3.ZERO
+    for side: float in [-1.0, 1.0]:
+        var limb := "_l" if side < 0.0 else "_r"
+        # Standing on the skis: the legs bend up from the ankles.
+        var shin_angle := deg_to_rad(32.0) * bend + kick * side * 0.35
+        var thigh_angle := deg_to_rad(70.0) * bend - kick * side * 0.18
+        var ankle := ANKLE * Vector3(side, 1.0, 1.0)
+        var knee := ankle + Vector3(0.0, cos(shin_angle), -sin(shin_angle)) * SHIN_LENGTH
+        var hip := knee + Vector3(0.0, cos(thigh_angle), sin(thigh_angle)) * THIGH_LENGTH
+        hip.x = HIP.x * side
+        var keep: float = SKIS_FLAT[kind]
+        if kind == Fall.ROLL:
+            # Diving, her skis trail behind her; they go over as she rolls.
+            keep = 0.7 * (1.0 - smoothstep(0.2, 0.3, fall))
+        var foot := Basis(Vector3.RIGHT, -deg_to_rad(key[PITCH]) * keep)
+        # Folded: the thighs hang straight from the hips, the knees fold the
+        # lower legs back, and the skis go with them, up behind her.
+        var fold := deg_to_rad(key[FOLD]) + kick * side * 0.4
+        var folded := clampf(key[FOLD] / 25.0, 0.0, 1.0)
+        if folded > 0.0:
+            var fold_hip := Vector3(HIP.x * side, HIP.y, 0.0)
+            var fold_knee := fold_hip - Vector3(0.0, THIGH_LENGTH, 0.0)
+            var fold_ankle := fold_knee + Vector3(0.0, -cos(fold), sin(fold)) * SHIN_LENGTH
+            fold_ankle.x = ANKLE.x * side
+            ankle = ankle.lerp(fold_ankle, folded)
+            knee = knee.lerp(fold_knee, folded)
+            hip = hip.lerp(fold_hip, folded)
+            foot = foot.slerp(Basis(Vector3.RIGHT, -fold), folded)
+        hips += hip * 0.5
+        var splay := Basis(Vector3.UP, side * deg_to_rad(12.0) * key[KICK])
+        _place("foot" + limb, foot * splay, ankle)
+        _place("shin" + limb, _bone(ankle, knee), ankle)
+        _place("thigh" + limb, _bone(knee, hip), knee)
+
+    var pelvis := Basis(Vector3.RIGHT, -deg_to_rad(20.0) * bend)
+    _place("pelvis", pelvis, hips)
+    var waist := hips + pelvis * (WAIST - Vector3(0.0, HIP.y, HIP.z))
+    var chest := pelvis * Basis(Vector3.RIGHT, -deg_to_rad(35.0) * tuck)
+    # Rolling, she tucks her chin to her chest.
+    var chin := 0.0
+    if kind == Fall.ROLL:
+        chin = (
+            -deg_to_rad(35.0) * smoothstep(0.05, 0.2, fall) * (1.0 - smoothstep(0.44, 0.52, fall))
+        )
+    _place("chest", chest, waist)
+    var neck := waist + chest * (NECK - WAIST)
+    # Lying on her tummy she lifts her head to look ahead.
+    var look := deg_to_rad(40.0) * smoothstep(-40.0, -85.0, key[PITCH])
+    if kind == Fall.ROLL:
+        look = chin
+    var head := chest * Basis(Vector3.RIGHT, deg_to_rad(45.0) * tuck + look)
+    head = head * Basis(Vector3.UP, shake)
+    _place("head", head, neck)
+
+    var arms_up := lerpf(deg_to_rad(45.0) * tuck + deg_to_rad(15.0), deg_to_rad(key[ARMS_UP]), off)
+    var arms_out := lerpf(10.0, key[ARMS_OUT] + 10.0 * variety, off)
+    for side: float in [-1.0, 1.0]:
+        var limb := "_l" if side < 0.0 else "_r"
+        var shoulder := waist + chest * (SHOULDER * Vector3(side, 1.0, 1.0) - WAIST)
+        var flail := 25.0 * kick * side
+        var up := arms_up
+        var out := arms_out + flail
+        var elbow_bend := deg_to_rad(20.0)
+        if kind == Fall.ROLL and side != lead:
+            # The other arm tucks in across her chest.
+            up = lerpf(up, deg_to_rad(70.0), off)
+            out = lerpf(out, -25.0, off)
+            elbow_bend = lerpf(elbow_bend, deg_to_rad(100.0), off)
+        elif kind == Fall.ROLL:
+            # The leading arm reaches forward and in, in a curve.
+            out = lerpf(out, -10.0, off)
+            elbow_bend = lerpf(elbow_bend, deg_to_rad(35.0), off)
+        var spread := Basis(Vector3.BACK, side * deg_to_rad(out))
+        var upper := chest * spread * Basis(Vector3.RIGHT, up)
+        _place("upper_arm" + limb, upper, shoulder)
+        var elbow := shoulder + upper * ((ELBOW - SHOULDER) * Vector3(side, 1.0, 1.0))
+        var lower := upper * Basis(Vector3.RIGHT, elbow_bend)
+        _place("forearm" + limb, lower, elbow)
+
+    # The whole body pitches around a point above the soles (rolling, around
+    # an axis from the leading shoulder to the other hip), twists to the side
+    # she falls to, and sinks into the snow.
+    var around := Vector3(0.0, key[AROUND], 0.0)
+    var twist := deg_to_rad(key[TWIST]) * (1.0 + variety) * fall_side
+    var yaw := Basis(Vector3.UP, -heading * 0.8 * (1.0 - off))
+    var axis := Vector3.RIGHT
+    if kind == Fall.ROLL:
+        var diagonal := deg_to_rad(ROLL_DIAGONAL + 10.0 * variety) * lead
+        axis = Basis(Vector3.UP, diagonal) * Vector3.RIGHT
+    _pivot.transform = (
+        Transform3D(Basis.IDENTITY, Vector3(0.0, -key[SINK], 0.0) + around)
+        * Transform3D(Basis(axis.normalized(), deg_to_rad(key[PITCH])), Vector3.ZERO)
+        * Transform3D(Basis(Vector3.BACK, -twist), Vector3.ZERO)
+        * Transform3D(Basis.IDENTITY, -around)
+        * Transform3D(yaw, Vector3.ZERO)
+    )
+
+
+## The keys of a fall at [param t], eased between the two around it.
+static func _key_at(keys: Array, t: float) -> PackedFloat32Array:
+    for k in range(1, keys.size()):
+        if t <= float(keys[k][T]):
+            var a: Array = keys[k - 1]
+            var b: Array = keys[k]
+            var w := smoothstep(float(a[T]), float(b[T]), t)
+            var mixed := PackedFloat32Array()
+            mixed.resize(a.size())
+            for i in a.size():
+                mixed[i] = lerpf(float(a[i]), float(b[i]), w)
+            return mixed
+    return PackedFloat32Array(keys[keys.size() - 1])
 
 
 ## The turn which brings a limb pointing up (at rest) along the line from
