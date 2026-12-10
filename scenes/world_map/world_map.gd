@@ -274,8 +274,7 @@ func _mountain_picture(canvas: CanvasItem, box: Rect2, mountain: Mountain) -> vo
         canvas.draw_arc(center, 8.0, 0.0, TAU, 12, INK, 2.0)
     if mountain.id in Game.tour.stamps:
         var at := box.position + Vector2(box.size.x - 40, 36)
-        canvas.draw_arc(at, 28.0, 0.0, TAU, 24, Color("b8332a"), 4.0)
-        StarShape.draw(canvas, at, 16.0, true)
+        Screen.draw_stamp(canvas, at, 30.0)
 
 
 static func _snowflake(canvas: CanvasItem, center: Vector2, radius: float) -> void:
@@ -424,7 +423,7 @@ func _draw_plane(at: Vector2, direction: float, flying := true) -> void:
 ## The passport: a stamp for every continent (DESIGN.md, 7.6).
 func _draw_passport() -> void:
     var font := ThemeDB.fallback_font
-    var rect := Rect2(260, size.y - 160, 760, 130)
+    var rect := Rect2(260, size.y - 160, 870, 130)
     draw_panel(rect)
     # TRANSLATORS: the passport of the skiers on the world map
     draw_string(
@@ -439,11 +438,12 @@ func _draw_passport() -> void:
     var stamped := Game.tour.stamped_continents()
     for k in Mountain.CONTINENTS.size():
         var continent := Mountain.CONTINENTS[k]
-        var center := rect.position + Vector2(70 + k * 120, 88)
+        var center := rect.position + Vector2(185 + k * 124, 88)
         var done := continent in stamped
-        draw_arc(center, 30.0, 0.0, TAU, 24, Color("b8332a") if done else Color(INK, 0.3), 4.0)
         if done:
-            StarShape.draw(self, center, 18.0, true)
+            Screen.draw_stamp(self, center, 32.0)
+        else:
+            draw_arc(center, 30.0, 0.0, TAU, 24, Color(INK, 0.3), 4.0)
         draw_string(
             font,
             center + Vector2(-60, -38),

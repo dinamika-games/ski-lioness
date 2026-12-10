@@ -9,6 +9,15 @@ extends Screen
 
 enum Stage { CHOOSE, RESULT }
 
+## Mrs. Ibex, the ski teacher, and the medals of the drills (cut by
+## dev/pickups/make_pickups.py).
+const MRS_IBEX: Texture2D = preload("res://scenes/training/mrs_ibex.png")
+const MEDALS := {
+    "speed": preload("res://scenes/training/medal_speed.png"),
+    "turns": preload("res://scenes/training/medal_turns.png"),
+    "jumps": preload("res://scenes/training/medal_jumps.png"),
+}
+
 ## The stage the screen shows next, and the scores of the last drills.
 static var stage := Stage.CHOOSE
 static var scores: Array[float] = []
@@ -118,18 +127,36 @@ func draw_screen() -> void:
         var press := clampf(_shown / 0.6, 0.0, 1.0)
         var center := Vector2(size.x * 0.5, 230)
         var radius := lerpf(220.0, 120.0, press)
-        draw_circle(center, radius + 12, Color(1, 1, 1, 0.85))
-        draw_arc(center, radius, 0.0, TAU, 48, Color("b8332a"), 8.0)
+        draw_circle(center, radius * 1.02, Color(1, 1, 1, 0.85))
+        Screen.draw_stamp(self, center, radius)
+        # The name in the middle of the stamp, between its star and its peaks.
+        var name_width := radius * 1.5
+        var name_size := int(radius * 0.3)
+        while (
+            name_size > 14
+            and (
+                font.get_string_size(tr(mountain.name), HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x
+                > name_width
+            )
+        ):
+            name_size -= 2
         draw_string(
             font,
-            center + Vector2(-radius, 10),
+            center + Vector2(-name_width * 0.5, name_size * 0.35),
             tr(mountain.name),
             HORIZONTAL_ALIGNMENT_CENTER,
-            radius * 2,
-            36,
+            name_width,
+            name_size,
             Color("b8332a")
         )
-        StarShape.draw(self, center + Vector2(0, -60), 30.0, true)
+        # Mrs. Ibex stands on the snow beside the stamp, and asks.
+        var tall := 380.0
+        var wide := tall * MRS_IBEX.get_width() / MRS_IBEX.get_height()
+        var feet := Vector2(size.x * 0.5 - 420.0, 412.0)
+        Drawings.shadow(self, feet, 100.0, 1.6)
+        draw_texture_rect(
+            MRS_IBEX, Rect2(feet - Vector2(wide * 0.5, tall), Vector2(wide, tall)), false
+        )
         # TRANSLATORS: Mrs. Ibex, the ski teacher, asks after every mountain
         draw_title(tr("Mrs. Ibex: What shall we train?"), 470.0, 48)
         for skier in Game.players:
@@ -165,9 +192,12 @@ func draw_screen() -> void:
         )
         if scores[skier] >= well_from:
             var medal := Vector2(half * skier + half * 0.5, y + 170)
-            draw_circle(medal, 56, Color("f2c14e"))
-            draw_arc(medal, 56, 0.0, TAU, 32, Color("6a4a10"), 4.0)
-            StarShape.draw(self, medal, 30.0, true)
+            var picture: Texture2D = MEDALS.get(ability, MEDALS["speed"])
+            var tall := 150.0
+            var wide := tall * picture.get_width() / picture.get_height()
+            draw_texture_rect(
+                picture, Rect2(medal - Vector2(wide, tall) * 0.5, Vector2(wide, tall)), false
+            )
             # TRANSLATORS: the drill went well: a medal for the passport
             draw_string(
                 font,

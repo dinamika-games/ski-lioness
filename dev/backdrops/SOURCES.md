@@ -65,6 +65,7 @@ All files in this folder were downscaled (max 1600 px wide, or 2400 px for panor
 | whistler | whistler_1.jpg | Public domain | no | Arturo Mann (uploaded by en.wikipedia user Feralaas) | 3072x2048 | Snowy peak near Whistler Blackcomb above a cloud-filled valley (winter) |
 | whistler | whistler_2.jpg | CC0 | no | Stevemconst61 | 3072x2304 | Whistler Bowl: skier in red in fresh powder, snowy valley and mountains behind (person in foreground) |
 | sljeme | sljeme_1.jpg | CC BY-SA 4.0 | no | Zookee | 1823x658 | The view from Sljeme in winter: snowy beech and fir woods in front, the snowy plain of Zagorje below, the Alps faint on the horizon |
+| sljeme | sljeme_2.jpg | CC BY-SA 2.0 | no | breki74 | 3264x2448 | The whole ridge of Medvednica seen from Zagorje in winter, the TV tower of Sljeme on the top and the white ski runs, above a sea of low clouds |
 
 ## Per-file details
 
@@ -783,6 +784,19 @@ All files in this folder were downscaled (max 1600 px wide, or 2400 px for panor
 - View: The view from Sljeme in winter: snowy beech and fir woods in front, the snowy plain of Zagorje below, the Alps faint on the horizon
 - Suggested credit line: "The view from Sljeme.jpg" by Zookee — CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0) — https://commons.wikimedia.org/wiki/File:The_view_from_Sljeme.jpg
 
+### sljeme / sljeme_2.jpg
+
+- Source page: https://commons.wikimedia.org/wiki/File:Medvednica_(4217932845).jpg
+- Original file URL: https://upload.wikimedia.org/wikipedia/commons/5/56/Medvednica_%284217932845%29.jpg
+- Author (as to be credited): breki74
+- Licence: CC BY-SA 2.0 — https://creativecommons.org/licenses/by-sa/2.0/
+- NonCommercial: no
+- Attribution: Attribution required
+- Note modifications (crop/scale): Yes - state that the image was cropped/scaled; adapted image must stay under CC BY-SA 2.0
+- Resolution: 3264 x 2448
+- View: The whole ridge of Medvednica seen from Zagorje on 26 December 2009: the TV tower of Sljeme on the top, the white ski runs, the forest dark, above a sea of low clouds
+- Suggested credit line: "Medvednica (4217932845).jpg" by breki74 — CC BY-SA 2.0 (https://creativecommons.org/licenses/by-sa/2.0/) — https://commons.wikimedia.org/wiki/File:Medvednica_(4217932845).jpg
+
 ## Places / notes
 
 - Every place has at least one file. Weak coverage: chongli (only a Flickr CC BY-NC photo of Wanlong with a skier in front; no free wide snowy panorama of Chongli was found), karakol (no photo of the Karakol ski base itself; karakol_1 is only 1024 px), cedars (colour photos are NC Flickr, cedars_1 only 1024 px; cedars_2 is a 1946 black-and-white PD photo), afriski (afriski_2 shows the actual resort but in summer; afriski_1 is snowy Maloti mountains, not the resort itself), thredbo_2 and portillo_1 are summer views.
@@ -794,3 +808,4 @@ All files in this folder were downscaled (max 1600 px wide, or 2400 px for panor
 - Second search (regional panoramas, 2026-12-06): added chongli_2.jpg, chongli_3.jpg, afriski_3.jpg, afriski_4.jpg, karakol_3.jpg, karakol_4.jpg, cedars_4.jpg, cedars_5.jpg, portillo_3.jpg, portillo_4.jpg, portillo_5.jpg. These show the surrounding region, not the ski area itself (see each View line).
 - Parnassos replacement panoramas (2026-12-06): added parnassos_3.jpg, parnassos_4.jpg. Clean snowy views of Mount Parnassos without lifts or crowds, to use instead of parnassos_1 and parnassos_2.
 - Sljeme (2026-12-08): added sljeme_1.jpg, the only free winter view from the top found on Commons (1823 px wide, already a panorama, so not downscaled; blurred and re-saved as the others). The other winter photos showed the slalom crowds or Zagreb's buildings in front.
+- Sljeme (2026-12-10): added sljeme_2.jpg, the ridge of Sljeme itself with its TV tower and ski runs (from Flickr via Commons, licence checked on the file page and by the Flickr review of Commons); it replaces sljeme_1, a view from the top over the plain, which did not show the mountain.

@@ -4,8 +4,10 @@ extends Control
 ## A big card of the screens, which a hand clicks by holding its cursor (see
 ## [HandCursor]) still over it for [constant DWELL_SECONDS]: frost creeps
 ## around the card meanwhile and snow piles up in it (dwell_frost.gdshader;
-## DESIGN.md, 5.6). The mouse clicks it, too, and so does the keyboard: the
-## [member key] (e.g., 1 to 6), or Enter when it is the only card.
+## DESIGN.md, 5.6). The card itself is a sheet of paper with a cap of snow,
+## which lifts and glows gold under a hand (card_face.gdshader). The mouse
+## clicks it, too, and so does the keyboard: the [member key] (e.g., 1 to 6),
+## or Enter when it is the only card.
 ##
 ## The card shows a title, an optional detail (a second line), an optional
 ## colour (a band at the top), optional stars, and an optional drawing (a
@@ -13,19 +15,25 @@ extends Control
 
 signal pressed
 
+## Every card is in this group, so that the cursor sees which one a hand
+## presses (see [method HandCursor.pressing]).
+const GROUP := "dwell_buttons"
+
 ## The hand holds still this long to click.
 const DWELL_SECONDS := 2.0
 
-const _GROW := 6.0
+## The face lies this far around the card, for its shadow and its glow.
+const _FACE_MARGIN := 24.0
+
+## The card lights up (and fades) in about this many seconds.
+const _LIGHT_SECONDS := 0.15
 
 ## The frost lies this far around the card, in pixels.
 const _FROST_MARGIN := 26.0
 
 const _FROST := preload("res://scenes/ui/dwell_frost.gdshader")
-const _PAPER := Color("fffaf0")
-const _PAPER_OFF := Color("d8d0c0")
+const _FACE := preload("res://scenes/ui/card_face.gdshader")
 const _INK := Color("1e2a3a")
-const _GOLD := Color("f2c14e")
 
 var title := ""
 var detail := ""
@@ -46,6 +54,10 @@ var progress := 0.0
 
 var _mouse_inside := false
 var _frost: ColorRect = null
+var _face: ColorRect = null
+
+## How lit the card is now, eased towards 1 under a hand and 0 without.
+var _lit := 0.0
 
 
 static func make(card_title: String, card_size: Vector2, on_pressed: Callable) -> DwellButton:
@@ -58,9 +70,17 @@ static func make(card_title: String, card_size: Vector2, on_pressed: Callable) -
 
 
 func _ready() -> void:
+    add_to_group(GROUP)
     mouse_filter = Control.MOUSE_FILTER_STOP
     mouse_entered.connect(func() -> void: _mouse_inside = true)
     mouse_exited.connect(func() -> void: _mouse_inside = false)
+    _face = ColorRect.new()
+    _face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _face.show_behind_parent = true
+    _face.material = ShaderMaterial.new()
+    (_face.material as ShaderMaterial).shader = _FACE
+    (_face.material as ShaderMaterial).set_shader_parameter("seed", randf() * 10.0)
+    add_child(_face)
     _frost = ColorRect.new()
     _frost.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _frost.material = ShaderMaterial.new()
@@ -94,8 +114,24 @@ func _process(delta: float) -> void:
             press()
     else:
         progress = 0.0
+    var target := 1.0 if enabled and hovered() else 0.0
+    _lit = move_toward(_lit, target, delta / _LIGHT_SECONDS)
+    _show_face()
     _show_frost()
     queue_redraw()
+
+
+## The paper of the card, lit as far as [member _lit].
+func _show_face() -> void:
+    var rect := Rect2(Vector2.ZERO, size).grow(_FACE_MARGIN)
+    _face.position = rect.position
+    _face.size = rect.size
+    var material := _face.material as ShaderMaterial
+    material.set_shader_parameter("size", rect.size)
+    material.set_shader_parameter("margin", _FACE_MARGIN)
+    material.set_shader_parameter("lit", ease(_lit, -2.0))
+    material.set_shader_parameter("enabled", 1.0 if enabled else 0.0)
+    material.set_shader_parameter("band", band)
 
 
 ## Frost and snow on the card, as far as the dwell came.
@@ -132,15 +168,7 @@ func _hand_inside() -> bool:
 
 
 func _draw() -> void:
-    var lit := enabled and hovered()
-    var rect := Rect2(Vector2.ZERO, size)
-    if lit:
-        rect = rect.grow(_GROW)
-    draw_rect(Rect2(rect.position + Vector2(5, 7), rect.size), Color(0, 0, 0, 0.3))
-    draw_rect(rect, _PAPER if enabled else _PAPER_OFF)
-    if band.a > 0.0:
-        draw_rect(Rect2(rect.position, Vector2(rect.size.x, 16)), band)
-    draw_rect(rect, _GOLD if lit else _INK, false, 6.0 if lit else 3.0)
+    # The paper, its band and its outline are the face (card_face.gdshader).
     var font := ThemeDB.fallback_font
     var top := 24.0
     var box_height := 0.0

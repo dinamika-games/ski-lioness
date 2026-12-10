@@ -67,6 +67,10 @@ const SNOWFALL := {
     "soft": 0.35, "powder": 1.0, "glacier": 0.15, "thin": 0.1, "sunny": 0.08, "wet": 0.2
 }
 
+## The ghost is drawn this opaque: a little see-through, so that it reads as
+## the best run again, not as another skier in the way.
+const GHOST_ALPHA := 0.7
+
 ## The tiling noise of the snow (see [method snow_textures]), made once.
 static var _snow_textures: Array[Texture2D] = []
 
@@ -82,6 +86,9 @@ var me := 0
 
 ## The ghost of the best run, if any (see [SkiRun]).
 var ghost := PackedVector2Array()
+
+## The 3D skier of the ghost (see [constant SkierModel.GHOST]), or null.
+var _ghost_model: SkierModel = null
 
 var _camera_x := 0.0
 var _backdrop_shift := 0.0
@@ -152,6 +159,9 @@ func _ready() -> void:
             model = SkierModel.new(run.skier)
             add_child(model)
             _models[run.skier] = model
+    if not ghost.is_empty():
+        _ghost_model = SkierModel.new(SkierModel.GHOST)
+        add_child(_ghost_model)
 
 
 ## The 3D skier of [param skier], or null; a model is freed with the view
@@ -187,6 +197,37 @@ func _pose(run: SkiRun) -> void:
         run.fall_kind as SkierModel.Fall,
         run.fall_variety
     )
+
+
+## Pose the ghost after [param seconds]: it heads where its trace goes, and
+## leans into its turns as far as it heads across.
+func _pose_ghost(seconds: float) -> void:
+    if _ghost_model == null:
+        return
+    var here := SkiRun.ghost_at(ghost, seconds)
+    var ahead := SkiRun.ghost_at(ghost, seconds + 2.0 * SkiRun.GHOST_STEP)
+    var moved := ahead - here
+    var heading := 0.0
+    if moved.x > 0.01:
+        heading = _heading_of(moved.y / moved.x)
+    var steer := heading / SkiRun.MAX_HEADING
+    _ghost_model.pose(steer, 0.0, heading, 0.0)
+
+
+## The heading which moves a skier [param across] metres across the run for
+## every metre down it. Along the run she moves only with a share of her
+## heading (see [constant SkiRun.DOWNHILL_HEADING]), across it with the
+## whole, so the ratio grows steadily with the heading: halve the range.
+static func _heading_of(across: float) -> float:
+    var low := -SkiRun.MAX_HEADING
+    var high := SkiRun.MAX_HEADING
+    for _k in 12:
+        var mid := (low + high) * 0.5
+        if sin(mid) / cos(mid * SkiRun.DOWNHILL_HEADING) < across:
+            low = mid
+        else:
+            high = mid
+    return (low + high) * 0.5
 
 
 ## The bend of the knees of a landing, from what is left of it ([param left],
@@ -262,6 +303,7 @@ func _process(delta: float) -> void:
     _trail.step(runs, delta)
     for each in runs:
         _pose(each)
+    _pose_ghost(run.time)
     _slope.set_shader_parameter("time", _clock)
     var fog_here := track.fog_at(run.z - CAMERA_BEHIND)
     _sky.set_shader_parameter("fog", fog_here)
@@ -805,18 +847,12 @@ func _draw_item(
         )
     else:
         var point: Vector2 = item
-        Drawings.skier(
-            self,
-            Vector2(middle + point.y * scale, y),
-            scale,
-            0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            Abilities.new(),
-            0.35
-        )
+        var at := Vector2(middle + point.y * scale, y)
+        if _ghost_model != null:
+            Drawings.shadow(self, at, scale, 1.3)
+            _ghost_model.draw_on(self, at, scale, 0.0, GHOST_ALPHA)
+        else:
+            Drawings.skier(self, at, scale, 0, 0.0, 0.0, 0.0, 0.0, Abilities.new(), 0.35)
 
 
 func _draw_thing(thing: RunThing, base: Vector2, scale: float) -> void:

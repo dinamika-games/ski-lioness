@@ -51,6 +51,17 @@ const LEO_COLORS := {
     "mane": Color("8a4a1a"),
 }
 
+## The index of the ghost of the best run: Leonie in a mint-green suit, so
+## that she reads as a friendly skier, not as a pale stranger (2026-12-10).
+const GHOST := 2
+
+## The colours of the ghost, by the name of the material of the model.
+const GHOST_COLORS := {
+    "pink": Color("3fbf9a"),
+    "darkpink": Color("23866a"),
+    "light": Color("a8ecd6"),
+}
+
 const TAIL_SUFFIX := "/tail"
 
 const MODEL := preload("res://scenes/run/view/models/leonie_ski.glb")
@@ -303,6 +314,8 @@ static func _dress(original: Material, key: String, index: int, outline: Materia
         color = (original as BaseMaterial3D).albedo_color
     if index == 1 and LEO_COLORS.has(key):
         color = LEO_COLORS[key]
+    elif index == GHOST and GHOST_COLORS.has(key):
+        color = GHOST_COLORS[key]
     material.albedo_color = color
     material.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
     material.specular_mode = BaseMaterial3D.SPECULAR_TOON

@@ -14,6 +14,14 @@ extends Control
 ## jumping. Behind the screen, the players see themselves dimly, mirrored, so
 ## that the hand in the picture lies right under the cursor.
 
+## The cursor: a painted mitten, open, and pressing a card (cut by
+## dev/pickups/make_pickups.py).
+const MITTEN: Texture2D = preload("res://scenes/ui/hand_mitten.png")
+const MITTEN_PRESS: Texture2D = preload("res://scenes/ui/hand_mitten_press.png")
+
+## The mitten is this wide on the screen, in pixels.
+const MITTEN_WIDTH := 64.0
+
 ## The part of the mirrored camera picture, normalized, which maps onto the
 ## whole screen, so that the players reach every corner without stretching.
 ## Its bottom follows the shoulders (see [method _follow_shoulders]).
@@ -251,15 +259,29 @@ func _exit_tree() -> void:
     by_hand = false
 
 
-## A cursor: a red ski glove with a white cuff. (The dwell shows on the card
-## itself, as frost and snow: see DwellButton.)
+## A cursor: the painted red mitten with a snowflake, its palm on the point;
+## its fingers close a little while it holds still on a card. (The dwell shows
+## on the card itself, as frost and snow: see DwellButton.)
 func _draw() -> void:
     for point in cursors:
-        draw_circle(point + Vector2(3, 4), 30.0, Color(0, 0, 0, 0.35))
-        draw_circle(point, 30.0, Color("d83a3a"))
-        draw_circle(point + Vector2(-28, 4), 11.0, Color("d83a3a"))
-        draw_rect(Rect2(point + Vector2(-26, 22), Vector2(52, 16)), Color("f8f8f8"))
-        draw_arc(point, 30.0, 0.0, TAU, 32, Color("5a1a1a"), 3.0)
+        var picture := MITTEN_PRESS if pressing(point) else MITTEN
+        var tall := MITTEN_WIDTH * picture.get_height() / picture.get_width()
+        var rect := Rect2(
+            point - Vector2(MITTEN_WIDTH * 0.5, tall * 0.45), Vector2(MITTEN_WIDTH, tall)
+        )
+        draw_texture_rect(
+            picture, Rect2(rect.position + Vector2(4, 6), rect.size), false, Color(0, 0, 0, 0.3)
+        )
+        draw_texture_rect(picture, rect, false)
+
+
+## Whether a hand at [param point] holds still on a card, pressing it.
+func pressing(point: Vector2) -> bool:
+    for node in get_tree().get_nodes_in_group(DwellButton.GROUP):
+        var button := node as DwellButton
+        if button.progress > 0.0 and button.get_global_rect().has_point(point):
+            return true
+    return false
 
 
 ## A hand which we follow, and its cursor.

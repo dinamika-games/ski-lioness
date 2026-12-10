@@ -16,6 +16,11 @@ const CARD := Vector2(300, 250)
 ## story at the start of a level.
 const LEONIE: Texture2D = preload("res://scenes/ui/leonie_start.jpg")
 
+## The stamp of a mountain in the passport: red ink, a star on the top, peaks
+## at the bottom and room for the name in the middle (cut by
+## dev/pickups/make_pickups.py).
+const STAMP: Texture2D = preload("res://scenes/ui/stamp.png")
+
 var cursor: HandCursor = null
 
 ## The colour behind the mirror.
@@ -24,6 +29,9 @@ var background := Color("cfe0f0")
 
 func _ready() -> void:
     set_anchors_preset(Control.PRESET_FULL_RECT)
+    # The stamp and Mrs. Ibex are drawn much smaller than painted: without
+    # their mipmaps they glitter.
+    texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     size = get_viewport_rect().size
     Game.start()
     var service := Game.vision()
@@ -73,6 +81,19 @@ func add_row(buttons: Array[DwellButton], y: float, gap := 40.0) -> void:
 
 func card(title: String, on_pressed: Callable, card_size := CARD) -> DwellButton:
     return DwellButton.make(title, card_size, on_pressed)
+
+
+## The stamp around [param center], [param radius] pixels to its rim, a
+## little transparent by [param alpha], as pressed in ink.
+static func draw_stamp(canvas: CanvasItem, center: Vector2, radius: float, alpha := 1.0) -> void:
+    var wide := radius * 2.0
+    var tall := wide * STAMP.get_height() / STAMP.get_width()
+    canvas.draw_texture_rect(
+        STAMP,
+        Rect2(center - Vector2(wide, tall) * 0.5, Vector2(wide, tall)),
+        false,
+        Color(1, 1, 1, alpha)
+    )
 
 
 ## A title at the top of the screen, with a shadow.

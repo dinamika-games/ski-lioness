@@ -11,7 +11,12 @@ extends RefCounted
 ## The top of a panorama fades into the sky over this share of its height.
 const FADE := 0.25
 
+## The near hills are painted into a picture this many pixels wide (one
+## period, the width of the area) and high.
+const HILLS_SIZE := Vector2i(1024, 96)
+
 static var _panoramas := {}
+static var _hills := {}
 static var _credits := {}
 
 
@@ -66,8 +71,7 @@ static func draw(
         var far := Color("8aa0c0").lerp(sky, 0.35)
         _ridge(canvas, area, horizon, shift * 0.25, area.size.y * 0.16, number, far, 7)
         _landmark(canvas, area, horizon, shift * 0.25, backdrop, sky)
-    var near := Color("e8f0f8")
-    _ridge(canvas, area, horizon, shift * 0.6, area.size.y * 0.07, number + 50, near, 5)
+    _near_hills(canvas, area, horizon, shift * 0.6, area.size.y * 0.08, number + 50, sky)
     if mountain != null and mountain.trees != "none":
         _tree_line(canvas, area, horizon, shift * 0.6, number, mountain.trees)
 
@@ -207,6 +211,121 @@ static func _ridge(
         points.append(Vector2(x, y_base - height * peak * (0.3 + 0.7 * tip)))
     points.append(Vector2(area.end.x, y_base + 2.0))
     canvas.draw_colored_polygon(points, color)
+
+
+## The near hills: rolling snowy hills in two layers, sliding with
+## [param shift] and repeating every width of the area, [param height] pixels
+## high at most, painted once into a picture (see [method _hills_picture]) so
+## that their edges are smooth and they cost nothing per frame. Nothing is
+## drawn outside the area.
+static func _near_hills(
+    canvas: CanvasItem,
+    area: Rect2,
+    horizon: float,
+    shift: float,
+    height: float,
+    seed_number: int,
+    sky: Color
+) -> void:
+    var picture := _hills_picture(seed_number, sky)
+    var period := area.size.x
+    var bottom := area.position.y + horizon + 2.0
+    var top := bottom - height
+    var x := area.position.x + fposmod(shift, period) - period
+    while x < area.end.x:
+        var left := maxf(x, area.position.x)
+        var right := minf(x + period, area.end.x)
+        if right > left:
+            var u0 := (left - x) / period * HILLS_SIZE.x
+            var u1 := (right - x) / period * HILLS_SIZE.x
+            canvas.draw_texture_rect_region(
+                picture,
+                Rect2(left, top, right - left, bottom - top),
+                Rect2(u0, 0.0, u1 - u0, HILLS_SIZE.y)
+            )
+        x += period
+
+
+## The picture of the near hills of [param seed_number] under the [param sky],
+## made once: a hazy blue layer of hills behind, and snowy hills in front, lit
+## on the side of the sun (to the right) and shaded blue on the other, with a
+## bright rim and a soft blue line on their crests (the outline of the
+## picture-book look); the edges are smoothed over a pixel. The
+## heights are sums of waves which fit whole into the width, so the picture
+## repeats without a seam.
+static func _hills_picture(seed_number: int, sky: Color) -> Texture2D:
+    var key := "%d/%s" % [seed_number, sky.to_html()]
+    if _hills.has(key):
+        return _hills[key]
+    var rng := RandomNumberGenerator.new()
+    rng.seed = seed_number
+    var w := HILLS_SIZE.x
+    var h := HILLS_SIZE.y
+    var back_waves := [[2, 0.2], [3, 0.16], [7, 0.07], [13, 0.035]]
+    var front_waves := [[2, 0.14], [5, 0.1], [9, 0.04], [17, 0.02]]
+    var back := _wave_heights(rng, w, 0.62, back_waves)
+    var front := _wave_heights(rng, w, 0.34, front_waves)
+    var haze := sky.lerp(Color("dfe8f4"), 0.6)
+    var haze_shade := haze.lerp(Color("7f98c0"), 0.35)
+    var snow := Color("fbfdff")
+    var snow_shade := Color("a9bfdf").lerp(sky, 0.15)
+    var foot := Color("e4ecf6")
+    var crest := Color("4a6a96")
+    var data := PackedByteArray()
+    data.resize(w * h * 4)
+    for x in w:
+        var back_top := h * (1.0 - back[x])
+        var front_top := h * (1.0 - front[x])
+        # The slope across: positive where the hill falls to the right, the
+        # side of the sun.
+        var back_lit := clampf(0.5 + (back[x] - back[(x + 2) % w]) * 60.0, 0.0, 1.0)
+        var front_lit := clampf(0.5 + (front[x] - front[(x + 2) % w]) * 60.0, 0.0, 1.0)
+        for y in h:
+            var colour := Color(0, 0, 0, 0)
+            var cover := clampf(y - back_top + 0.5, 0.0, 1.0)
+            if cover > 0.0:
+                var c := haze_shade.lerp(haze, 0.35 + 0.65 * back_lit)
+                c = c.lerp(Color.WHITE, 0.35 * exp(-(y - back_top) / 2.0))
+                colour = Color(c, cover)
+            colour = colour.blend(Color(crest, 0.3 * exp(-absf(y - back_top) / 0.7)))
+            cover = clampf(y - front_top + 0.5, 0.0, 1.0)
+            if cover > 0.0:
+                var depth := (y - front_top) / maxf(h - front_top, 1.0)
+                var c := snow_shade.lerp(snow, 0.25 + 0.75 * front_lit)
+                c = c.lerp(foot, smoothstep(0.2, 1.0, depth) * 0.6)
+                c = c.lerp(Color.WHITE, 0.6 * exp(-(y - front_top) / 1.8))
+                colour = colour.blend(Color(c, cover))
+            colour = colour.blend(Color(crest, 0.45 * exp(-absf(y - front_top) / 0.7)))
+            var at := (y * w + x) * 4
+            data[at] = colour.r8
+            data[at + 1] = colour.g8
+            data[at + 2] = colour.b8
+            data[at + 3] = colour.a8
+    var image := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)
+    var texture := ImageTexture.create_from_image(image)
+    _hills[key] = texture
+    return texture
+
+
+## The heights (0..1) of hills across [param width] pixels around
+## [param middle]: a sum of [param waves] ([cycles, amplitude]), each with a
+## random phase, so that they repeat after the width.
+static func _wave_heights(
+    rng: RandomNumberGenerator, width: int, middle: float, waves: Array
+) -> PackedFloat32Array:
+    var phases: Array[float] = []
+    for wave: Array in waves:
+        phases.append(rng.randf() * TAU)
+    var heights := PackedFloat32Array()
+    heights.resize(width)
+    for x in width:
+        var u := float(x) / width
+        var sum := middle
+        for k in waves.size():
+            var wave: Array = waves[k]
+            sum += float(wave[1]) * sin(TAU * float(wave[0]) * u + phases[k])
+        heights[x] = clampf(sum, 0.02, 0.98)
+    return heights
 
 
 static func _tree_line(
