@@ -1,9 +1,10 @@
 extends SceneTree
 
-## Render the icon of the game (Leonie on her skis, in three-quarter view, on
-## a transparent background) to the path given after "--", e.g.:
+## Render the icon of the game, Leonie on her skis in three-quarter view on a
+## transparent background, to the path given after "--". It is res://icon.png,
+## the icon of the window and of the desktop launcher:
 ##
-##   $GODOT --path . -s dev/icon/render_icon.gd -- build/icon.png
+##   $GODOT --path . -s dev/icon/render_icon.gd -- icon.png
 ##
 ## It needs a display (not --headless), since it renders.
 
