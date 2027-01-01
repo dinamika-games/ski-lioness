@@ -6,8 +6,8 @@
 
 You are Leonie, a young lioness from Zurich, who learns to ski at Hoch-Ybrig and then flies around the world to ski the mountains of every continent.
 
-**The game is not playable yet.**
-We are building it now; see [DESIGN.md](DESIGN.md) for what it will be.
+**Download the game** for Linux, Windows or macOS from the [releases](https://github.com/dinamika-games/ski-lioness/releases), unzip it and start it.
+You need a webcam, and enough room to stand in front of it and lunge to both sides.
 
 **No network access.**
 The game runs entirely on your computer and works offline.
