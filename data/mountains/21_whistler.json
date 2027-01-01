@@ -1,0 +1,35 @@
+{
+  "_comment": "A mountain of the world tour, see DESIGN.md, section 7.1. The fact is a draft until checked against its source.",
+  "id": "whistler",
+  "number": 21,
+  "name": "Whistler",
+  "country": "Canada",
+  "continent": "north_america",
+  "region": "north_america",
+  "latitude": 50.12,
+  "longitude": -122.95,
+  "snowflakes": 3,
+  "likes": "jumps",
+  "trees": "fir",
+  "snow": "wet",
+  "backdrop": "round_peak",
+  "landmark": "The stone man (inukshuk) on the peak",
+  "animals": [
+    "mountain_goat",
+    "snowshoe_hare",
+    "raven"
+  ],
+  "friend": "mountain_goat",
+  "sky": "8fbde6",
+  "hidden": "inukshuk",
+  "souvenir": "inukshuk",
+  "fact": "Whistler is named after the whistle of the marmots, who sleep in winter.",
+  "fact_source": "",
+  "story": {
+    "item": "leaf",
+    "name": "maple leaves",
+    "color": "e08a2a",
+    "intro": "The wind blew away the maple leaves of sugar that the mountain goat made for the winter feast. Help her find them all!",
+    "end": "The maple leaves are back, and the whole mountain comes to the winter feast."
+  }
+}
