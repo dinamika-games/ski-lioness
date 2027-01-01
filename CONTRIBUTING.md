@@ -115,6 +115,24 @@ Choose the steps with `--select <step>...` or `--skip <step>...`, e.g., `--selec
 
 The GitHub workflow `.github/workflows/ci.yaml` runs the same script on every push to `main` and every pull request.
 
+## Recording the game
+
+Play and record the screen (GNOME on Wayland; `apt install python3-gi gstreamer1.0-pipewire gstreamer1.0-plugins-ugly`); the recording stops when you quit the game:
+
+```
+dev/recording/record_game.sh ~/Videos/ski-lioness.mkv --fresh
+```
+
+`--fresh` starts a new tour and leaves your saved one alone.
+Then cut the best bits, in seconds, into the GIF of the README (6–7 MB):
+
+```
+BLUR=140:76:1023:28 WIDTH=560 SPEED=1.25 \
+  dev/recording/make_gif.sh ~/Videos/ski-lioness.mkv docs/gameplay.gif "48.5 51.5" "65.5 78.7"
+```
+
+`BLUR` hides the face in the camera picture; the box does not follow the head, so check every frame, also for other people in the room.
+
 ## Packaging
 
 Package the game for Linux, Windows and macOS with:

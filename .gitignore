@@ -31,3 +31,6 @@ __pycache__/
 # NOTE (mristin):
 # The recordings of the camera are made only with consent and never committed.
 /recordings/
+
+# While recording the game (see dev/recording/record_game.sh)
+/override.cfg
