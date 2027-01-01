@@ -23,7 +23,7 @@ __pycache__/
 # The downloads and the logs of the development tools
 /.cache/
 
-# The exports (see export_presets.cfg) and their packages (see dev/publish.py)
+# The exports (see export_presets.cfg) and their packages (see dev/package.py)
 /build/
 /dist/
 *.zip

@@ -115,6 +115,27 @@ Choose the steps with `--select <step>...` or `--skip <step>...`, e.g., `--selec
 
 The GitHub workflow `.github/workflows/ci.yaml` runs the same script on every push to `main` and every pull request.
 
+## Packaging
+
+Package the game for Linux, Windows and macOS with:
+
+```
+venv/bin/python dev/package.py [--platforms linux windows macos]
+```
+
+It needs the export templates of Godot 4.6.2 .NET (Editor → Manage Export Templates).
+The script exports the presets of `export_presets.cfg` into `build/`, adds our license, the credits and the third-party licenses, copies the camera extension next to the Windows executable, and zips everything into `dist/ski-lioness-<version>-<platform>.zip`.
+Export with the script rather than from the editor, or the Windows package has no camera.
+It fails if Godot reports an error (Godot exits with zero even if it fails to build the C# part) or a package misses ONNX Runtime.
+
+## Releasing
+
+1. Set the version in `project.godot` (`config/version`) and in the macOS preset of `export_presets.cfg` (`application/short_version` and `application/version`); `dev/package.py` fails if they differ.
+2. Try out the packaging and the notarization: start the workflow `.github/workflows/publish.yaml` by hand on the Actions tab, without a tag (GitHub offers this only once the workflow is on `main`).
+3. Publish a GitHub release with the tag `v<version>` (e.g., `v1.0.0`).
+   The workflow packages the game and attaches the zips to the release; it fails if the tag does not match the version.
+   Then it signs the macOS app with the Developer ID of Dinamika Games, notarizes it with Apple, staples the ticket and replaces the macOS zip of the release, with the shared workflow `notarize-macos.yml` of [dinamika-games/.github](https://github.com/dinamika-games/.github) (the certificate and the API key are secrets of the organization).
+
 ## Coding rules
 
 * **Classes, not positional arrays**; no dictionaries as records.

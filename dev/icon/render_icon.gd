@@ -96,8 +96,6 @@ func _square(image: Image) -> Image:
     var used := image.get_used_rect()
     var side := int(max(used.size.x, used.size.y) * 1.08)
     var result := Image.create_empty(side, side, false, Image.FORMAT_RGBA8)
-    result.blit_rect(
-        image, used, Vector2i((side - used.size.x) / 2, (side - used.size.y) / 2)
-    )
+    result.blit_rect(image, used, Vector2i((side - used.size.x) / 2, (side - used.size.y) / 2))
     result.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
     return result
